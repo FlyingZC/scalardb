@@ -29,44 +29,44 @@ import javax.annotation.concurrent.NotThreadSafe;
  * @author Hiroyuki Yamada
  */
 @NotThreadSafe
-public class Scan extends Selection {
+public class Scan extends Selection { // Scan类：表示从底层存储检索条目的扫描命令，继承自Selection，定义了扫描范围、排序和结果限制等参数
 
-  @Nullable private Key startClusteringKey;
-  private boolean startInclusive;
-  @Nullable private Key endClusteringKey;
-  private boolean endInclusive;
-  private final List<Ordering> orderings;
-  private int limit;
+  @Nullable private Key startClusteringKey; // 起始聚类键，用于定义扫描范围的起始点，可为null表示无起始限制
+  private boolean startInclusive; // 起始边界是否包含，true表示包含起始聚类键，false表示不包含
+  @Nullable private Key endClusteringKey; // 结束聚类键，用于定义扫描范围的结束点，可为null表示无结束限制
+  private boolean endInclusive; // 结束边界是否包含，true表示包含结束聚类键，false表示不包含
+  private final List<Ordering> orderings; // 排序规则列表，定义返回结果的排序方式，支持按聚类键升序或降序排列
+  private int limit; // 结果数量限制，0表示不限制，大于0表示最多返回的结果数量
 
-  Scan(
-      @Nullable String namespace,
-      String tableName,
-      Key partitionKey,
-      @Nullable Consistency consistency,
-      ImmutableMap<String, String> attributes,
-      List<String> projections,
-      ImmutableSet<Conjunction> conjunctions,
-      @Nullable Key startClusteringKey,
-      boolean startInclusive,
-      @Nullable Key endClusteringKey,
-      boolean endInclusive,
-      List<Ordering> orderings,
-      int limit) {
-    super(
-        namespace,
-        tableName,
-        partitionKey,
-        null,
-        consistency,
-        attributes,
-        projections,
-        conjunctions);
-    this.startClusteringKey = startClusteringKey;
-    this.startInclusive = startInclusive;
-    this.endClusteringKey = endClusteringKey;
-    this.endInclusive = endInclusive;
-    this.orderings = orderings;
-    this.limit = limit;
+  Scan( // Scan类的内部构造函数，用于构建完整的Scan对象，包含所有扫描参数
+      @Nullable String namespace, // 命名空间，可为null
+      String tableName, // 表名，必填
+      Key partitionKey, // 分区键，必填
+      @Nullable Consistency consistency, // 一致性级别，可为null
+      ImmutableMap<String, String> attributes, // 属性映射，用于传递额外的元数据
+      List<String> projections, // 投影列列表，指定需要返回的列
+      ImmutableSet<Conjunction> conjunctions, // 条件连接词集合，用于构建过滤条件
+      @Nullable Key startClusteringKey, // 起始聚类键，可为null
+      boolean startInclusive, // 起始边界是否包含
+      @Nullable Key endClusteringKey, // 结束聚类键，可为null
+      boolean endInclusive, // 结束边界是否包含
+      List<Ordering> orderings, // 排序规则列表
+      int limit) { // 结果数量限制
+    super( // 调用父类Selection的构造函数，初始化继承的成员变量
+        namespace, // 传递命名空间
+        tableName, // 传递表名
+        partitionKey, // 传递分区键
+        null, // 传递null给父类的聚类键参数（Scan使用start/end聚类键代替）
+        consistency, // 传递一致性级别
+        attributes, // 传递属性映射
+        projections, // 传递投影列列表
+        conjunctions); // 传递条件连接词集合
+    this.startClusteringKey = startClusteringKey; // 初始化起始聚类键
+    this.startInclusive = startInclusive; // 初始化起始边界包含标志
+    this.endClusteringKey = endClusteringKey; // 初始化结束聚类键
+    this.endInclusive = endInclusive; // 初始化结束边界包含标志
+    this.orderings = orderings; // 初始化排序规则列表
+    this.limit = limit; // 初始化结果数量限制
   }
 
   /**
@@ -78,12 +78,12 @@ public class Scan extends Selection {
    */
   @Deprecated
   @SuppressWarnings("InlineMeSuggester")
-  public Scan(Key partitionKey) {
-    super(partitionKey, null);
-    startClusteringKey = null;
-    endClusteringKey = null;
-    orderings = new ArrayList<>();
-    limit = 0;
+  public Scan(Key partitionKey) { // 已废弃的构造函数，仅使用分区键创建Scan对象，推荐使用newBuilder()方法
+    super(partitionKey, null); // 调用父类构造函数，传递分区键和null聚类键
+    startClusteringKey = null; // 初始化起始聚类键为null
+    endClusteringKey = null; // 初始化结束聚类键为null
+    orderings = new ArrayList<>(); // 初始化空的排序规则列表
+    limit = 0; // 初始化结果数量限制为0（不限制）
   }
 
   /**
@@ -95,14 +95,14 @@ public class Scan extends Selection {
    */
   @Deprecated
   @SuppressWarnings("InlineMeSuggester")
-  public Scan(Scan scan) {
-    super(scan);
-    startClusteringKey = scan.startClusteringKey;
-    startInclusive = scan.startInclusive;
-    endClusteringKey = scan.endClusteringKey;
-    endInclusive = scan.endInclusive;
-    orderings = new ArrayList<>(scan.orderings);
-    limit = scan.limit;
+  public Scan(Scan scan) { // 已废弃的拷贝构造函数，从现有Scan对象创建副本，推荐使用newBuilder(Scan)方法
+    super(scan); // 调用父类拷贝构造函数
+    startClusteringKey = scan.startClusteringKey; // 复制起始聚类键
+    startInclusive = scan.startInclusive; // 复制起始边界包含标志
+    endClusteringKey = scan.endClusteringKey; // 复制结束聚类键
+    endInclusive = scan.endInclusive; // 复制结束边界包含标志
+    orderings = new ArrayList<>(scan.orderings); // 复制排序规则列表
+    limit = scan.limit; // 复制结果数量限制
   }
 
   /**
@@ -110,8 +110,8 @@ public class Scan extends Selection {
    *
    * @return a {@code Scan} operation builder
    */
-  public static Namespace newBuilder() {
-    return new Namespace();
+  public static Namespace newBuilder() { // 静态工厂方法，创建一个新的Scan构建器，用于链式式构建Scan对象
+    return new Namespace(); // 返回Namespace构建器实例，支持设置命名空间
   }
 
   /**
@@ -121,9 +121,9 @@ public class Scan extends Selection {
    * @param scan an existing {@code Scan} operation
    * @return a {@code Scan} operation builder
    */
-  public static BuildableScanOrScanAllFromExisting newBuilder(Scan scan) {
-    checkNotNull(scan);
-    return new BuildableScanOrScanAllFromExisting(scan);
+  public static BuildableScanOrScanAllFromExisting newBuilder(Scan scan) { // 静态工厂方法，从现有Scan对象创建构建器，预填充所有参数
+    checkNotNull(scan); // 检查scan参数不为null
+    return new BuildableScanOrScanAllFromExisting(scan); // 返回预填充参数的构建器实例
   }
 
   /**
@@ -135,8 +135,8 @@ public class Scan extends Selection {
    *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
    */
   @Deprecated
-  public Scan withStart(Key clusteringKey) {
-    return withStart(clusteringKey, true);
+  public Scan withStart(Key clusteringKey) { // 已废弃的方法，设置扫描起始点（包含边界），推荐使用构建器的setter方法
+    return withStart(clusteringKey, true); // 调用重载方法，设置起始聚类键并指定包含边界
   }
 
   /**
@@ -149,10 +149,10 @@ public class Scan extends Selection {
    *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
    */
   @Deprecated
-  public Scan withStart(Key clusteringKey, boolean inclusive) {
-    startClusteringKey = clusteringKey;
-    startInclusive = inclusive;
-    return this;
+  public Scan withStart(Key clusteringKey, boolean inclusive) { // 已废弃的方法，设置扫描起始点并指定边界是否包含，推荐使用构建器的setter方法
+    startClusteringKey = clusteringKey; // 设置起始聚类键
+    startInclusive = inclusive; // 设置起始边界是否包含
+    return this; // 返回this对象以支持链式调用
   }
 
   /**
@@ -161,8 +161,8 @@ public class Scan extends Selection {
    * @return an {@code Optional} with the starting clustering {@code Key}
    */
   @Nonnull
-  public Optional<Key> getStartClusteringKey() {
-    return Optional.ofNullable(startClusteringKey);
+  public Optional<Key> getStartClusteringKey() { // 获取扫描的起始聚类键
+    return Optional.ofNullable(startClusteringKey); // 返回Optional包装的起始聚类键，可能为空
   }
 
   /**
@@ -170,8 +170,8 @@ public class Scan extends Selection {
    *
    * @return {@code true} if it is inclusive otherwise {@code false}
    */
-  public boolean getStartInclusive() {
-    return startInclusive;
+  public boolean getStartInclusive() { // 获取起始边界是否包含
+    return startInclusive; // 返回起始边界包含标志
   }
 
   /**
@@ -183,8 +183,8 @@ public class Scan extends Selection {
    *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
    */
   @Deprecated
-  public Scan withEnd(Key clusteringKey) {
-    return withEnd(clusteringKey, true);
+  public Scan withEnd(Key clusteringKey) { // 已废弃的方法，设置扫描结束点（包含边界），推荐使用构建器的setter方法
+    return withEnd(clusteringKey, true); // 调用重载方法，设置结束聚类键并指定包含边界
   }
 
   /**
@@ -197,10 +197,10 @@ public class Scan extends Selection {
    *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
    */
   @Deprecated
-  public Scan withEnd(Key clusteringKey, boolean inclusive) {
-    endClusteringKey = clusteringKey;
-    endInclusive = inclusive;
-    return this;
+  public Scan withEnd(Key clusteringKey, boolean inclusive) { // 已废弃的方法，设置扫描结束点并指定边界是否包含，推荐使用构建器的setter方法
+    endClusteringKey = clusteringKey; // 设置结束聚类键
+    endInclusive = inclusive; // 设置结束边界是否包含
+    return this; // 返回this对象以支持链式调用
   }
 
   /**
@@ -209,8 +209,8 @@ public class Scan extends Selection {
    * @return an {@code Optional} with the ending clustering {@code Key}
    */
   @Nonnull
-  public Optional<Key> getEndClusteringKey() {
-    return Optional.ofNullable(endClusteringKey);
+  public Optional<Key> getEndClusteringKey() { // 获取扫描的结束聚类键
+    return Optional.ofNullable(endClusteringKey); // 返回Optional包装的结束聚类键，可能为空
   }
 
   /**
@@ -218,8 +218,8 @@ public class Scan extends Selection {
    *
    * @return {@code true} if it is inclusive otherwise {@code false}
    */
-  public boolean getEndInclusive() {
-    return endInclusive;
+  public boolean getEndInclusive() { // 获取结束边界是否包含
+    return endInclusive; // 返回结束边界包含标志
   }
 
   /**
@@ -228,8 +228,8 @@ public class Scan extends Selection {
    * @return a {@code List} of scan ordering
    */
   @Nonnull
-  public List<Ordering> getOrderings() {
-    return ImmutableList.copyOf(orderings);
+  public List<Ordering> getOrderings() { // 获取扫描的排序规则列表
+    return ImmutableList.copyOf(orderings); // 返回排序规则的不可变副本，防止外部修改
   }
 
   /**
@@ -242,9 +242,9 @@ public class Scan extends Selection {
    *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
    */
   @Deprecated
-  public Scan withOrdering(Ordering ordering) {
-    orderings.add(ordering);
-    return this;
+  public Scan withOrdering(Ordering ordering) { // 已废弃的方法，添加排序规则，推荐使用构建器的setter方法
+    orderings.add(ordering); // 将排序规则添加到列表中
+    return this; // 返回this对象以支持链式调用
   }
 
   /**
@@ -252,8 +252,8 @@ public class Scan extends Selection {
    *
    * @return the number of results to be returned
    */
-  public int getLimit() {
-    return limit;
+  public int getLimit() { // 获取结果数量限制
+    return limit; // 返回limit值，0表示不限制
   }
 
   /**
@@ -265,9 +265,9 @@ public class Scan extends Selection {
    *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
    */
   @Deprecated
-  public Scan withLimit(int limit) {
-    this.limit = limit;
-    return this;
+  public Scan withLimit(int limit) { // 已废弃的方法，设置结果数量限制，推荐使用构建器的setter方法
+    this.limit = limit; // 设置结果数量限制
+    return this; // 返回this对象以支持链式调用
   }
 
   /**
@@ -276,8 +276,8 @@ public class Scan extends Selection {
    */
   @Override
   @Deprecated
-  public Scan forNamespace(String namespace) {
-    return (Scan) super.forNamespace(namespace);
+  public Scan forNamespace(String namespace) { // 已废弃的重写方法，设置命名空间，推荐使用构建器的setter方法
+    return (Scan) super.forNamespace(namespace); // 调用父类方法并返回Scan类型
   }
 
   /**
@@ -286,8 +286,8 @@ public class Scan extends Selection {
    */
   @Override
   @Deprecated
-  public Scan forTable(String tableName) {
-    return (Scan) super.forTable(tableName);
+  public Scan forTable(String tableName) { // 已废弃的重写方法，设置表名，推荐使用构建器的setter方法
+    return (Scan) super.forTable(tableName); // 调用父类方法并返回Scan类型
   }
 
   /**
@@ -296,23 +296,13 @@ public class Scan extends Selection {
    */
   @Override
   @Deprecated
-  public Scan withConsistency(Consistency consistency) {
-    return (Scan) super.withConsistency(consistency);
+  public Scan withConsistency(Consistency consistency) { // 已废弃的重写方法，设置一致性级别，推荐使用构建器的setter方法
+    return (Scan) super.withConsistency(consistency); // 调用父类方法并返回Scan类型
   }
 
   @Override
-  public void accept(OperationVisitor v) {
-    v.visit(this);
-  }
-
-  /**
-   * @deprecated As of release 3.6.0. Will be removed in release 5.0.0. Use the setter method of the
-   *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
-   */
-  @Override
-  @Deprecated
-  public Scan withProjection(String projection) {
-    return (Scan) super.withProjection(projection);
+  public void accept(OperationVisitor v) { // 重写accept方法，实现访问者模式
+    v.visit(this); // 调用访问者的visit方法，将当前Scan对象传递给访问者处理
   }
 
   /**
@@ -321,8 +311,18 @@ public class Scan extends Selection {
    */
   @Override
   @Deprecated
-  public Scan withProjections(Collection<String> projections) {
-    return (Scan) super.withProjections(projections);
+  public Scan withProjection(String projection) { // 已废弃的重写方法，设置单个投影列，推荐使用构建器的setter方法
+    return (Scan) super.withProjection(projection); // 调用父类方法并返回Scan类型
+  }
+
+  /**
+   * @deprecated As of release 3.6.0. Will be removed in release 5.0.0. Use the setter method of the
+   *     Scan builder instead; to create a Scan builder, use {@link Scan#newBuilder()}
+   */
+  @Override
+  @Deprecated
+  public Scan withProjections(Collection<String> projections) { // 已废弃的重写方法，设置投影列集合，推荐使用构建器的setter方法
+    return (Scan) super.withProjections(projections); // 调用父类方法并返回Scan类型
   }
 
   /**
@@ -339,61 +339,61 @@ public class Scan extends Selection {
    * @return {@code true} if the other object is "equal to" this object otherwise {@code false}
    */
   @Override
-  public boolean equals(Object o) {
-    if (!super.equals(o)) {
-      return false;
+  public boolean equals(Object o) { // 重写equals方法，判断两个Scan对象是否相等
+    if (!super.equals(o)) { // 先调用父类的equals方法判断父类部分是否相等
+      return false; // 父类部分不相等，直接返回false
     }
-    if (o == this) {
-      return true;
+    if (o == this) { // 判断是否是同一个对象引用
+      return true; // 同一个对象引用，返回true
     }
-    if (!(o instanceof Scan)) {
-      return false;
+    if (!(o instanceof Scan)) { // 判断对象类型是否为Scan
+      return false; // 不是Scan类型，返回false
     }
-    Scan other = (Scan) o;
-    return Objects.equals(startClusteringKey, other.startClusteringKey)
-        && startInclusive == other.startInclusive
-        && endInclusive == other.endInclusive
-        && Objects.equals(endClusteringKey, other.endClusteringKey)
-        && orderings.equals(other.orderings)
-        && limit == other.limit;
+    Scan other = (Scan) o; // 将对象转换为Scan类型
+    return Objects.equals(startClusteringKey, other.startClusteringKey) // 比较起始聚类键是否相等
+        && startInclusive == other.startInclusive // 比较起始边界包含标志是否相等
+        && endInclusive == other.endInclusive // 比较结束边界包含标志是否相等
+        && Objects.equals(endClusteringKey, other.endClusteringKey) // 比较结束聚类键是否相等
+        && orderings.equals(other.orderings) // 比较排序规则列表是否相等
+        && limit == other.limit; // 比较结果数量限制是否相等
   }
 
   @Override
-  public int hashCode() {
-    return Objects.hash(
-        super.hashCode(),
-        startClusteringKey,
-        startInclusive,
-        endClusteringKey,
-        endInclusive,
-        orderings,
-        limit);
+  public int hashCode() { // 重写hashCode方法，与equals方法保持一致
+    return Objects.hash( // 使用Objects.hash方法生成哈希码
+        super.hashCode(), // 包含父类的哈希码
+        startClusteringKey, // 包含起始聚类键
+        startInclusive, // 包含起始边界包含标志
+        endClusteringKey, // 包含结束聚类键
+        endInclusive, // 包含结束边界包含标志
+        orderings, // 包含排序规则列表
+        limit); // 包含结果数量限制
   }
 
   @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(this)
-        .add("namespace", forNamespace())
-        .add("table", forTable())
-        .add("partitionKey", getPartitionKey())
-        .add("consistency", getConsistency())
-        .add("attributes", getAttributes())
-        .add("projections", getProjections())
-        .add("conjunctions", getConjunctions())
-        .add("startClusteringKey", startClusteringKey)
-        .add("startInclusive", startInclusive)
-        .add("endClusteringKey", endClusteringKey)
-        .add("endInclusive", endInclusive)
-        .add("orderings", orderings)
-        .add("limit", limit)
-        .toString();
+  public String toString() { // 重写toString方法，返回Scan对象的字符串表示
+    return MoreObjects.toStringHelper(this) // 使用MoreObjects工具类构建字符串
+        .add("namespace", forNamespace()) // 添加命名空间
+        .add("table", forTable()) // 添加表名
+        .add("partitionKey", getPartitionKey()) // 添加分区键
+        .add("consistency", getConsistency()) // 添加一致性级别
+        .add("attributes", getAttributes()) // 添加属性
+        .add("projections", getProjections()) // 添加投影列
+        .add("conjunctions", getConjunctions()) // 添加条件连接词
+        .add("startClusteringKey", startClusteringKey) // 添加起始聚类键
+        .add("startInclusive", startInclusive) // 添加起始边界包含标志
+        .add("endClusteringKey", endClusteringKey) // 添加结束聚类键
+        .add("endInclusive", endInclusive) // 添加结束边界包含标志
+        .add("orderings", orderings) // 添加排序规则列表
+        .add("limit", limit) // 添加结果数量限制
+        .toString(); // 生成最终的字符串
   }
 
   /** An optional parameter of {@link Scan} command to specify ordering of returned results. */
   @Immutable
-  public static class Ordering {
-    private final String columnName;
-    private final Order order;
+  public static class Ordering { // Ordering内部类：表示Scan命令的排序参数，用于指定返回结果的排序方式，不可变对象
+    private final String columnName; // 列名，指定按哪个聚类键列进行排序
+    private final Order order; // 排序方向，升序或降序
 
     /**
      * Constructs a {@code Ordering} with the specified name of a clustering key of an entry and the
@@ -405,9 +405,9 @@ public class Scan extends Selection {
      *     or {@link #desc(String)} to create an Ordering object
      */
     @Deprecated
-    public Ordering(String columnName, Order order) {
-      this.columnName = columnName;
-      this.order = order;
+    public Ordering(String columnName, Order order) { // 已废弃的构造函数，创建Ordering对象，推荐使用asc()或desc()静态工厂方法
+      this.columnName = columnName; // 初始化列名
+      this.order = order; // 初始化排序方向
     }
 
     /**
@@ -416,8 +416,8 @@ public class Scan extends Selection {
      * @param columnName a name of a target column
      * @return an Ordering object
      */
-    public static Ordering asc(String columnName) {
-      return new Ordering(columnName, Order.ASC);
+    public static Ordering asc(String columnName) { // 静态工厂方法，创建升序排序的Ordering对象
+      return new Ordering(columnName, Order.ASC); // 返回指定列的升序Ordering对象
     }
 
     /**
@@ -426,8 +426,8 @@ public class Scan extends Selection {
      * @param columnName a name of a target column
      * @return an Ordering object
      */
-    public static Ordering desc(String columnName) {
-      return new Ordering(columnName, Order.DESC);
+    public static Ordering desc(String columnName) { // 静态工厂方法，创建降序排序的Ordering对象
+      return new Ordering(columnName, Order.DESC); // 返回指定列的降序Ordering对象
     }
 
     /**
@@ -437,8 +437,8 @@ public class Scan extends Selection {
      * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
      */
     @Deprecated
-    public String getName() {
-      return columnName;
+    public String getName() { // 已废弃的方法，获取排序列名，推荐使用getColumnName()方法
+      return columnName; // 返回列名
     }
 
     /**
@@ -446,8 +446,8 @@ public class Scan extends Selection {
      *
      * @return the column name of the ordering clustering key
      */
-    public String getColumnName() {
-      return columnName;
+    public String getColumnName() { // 获取排序列名
+      return columnName; // 返回列名
     }
 
     /**
@@ -455,8 +455,8 @@ public class Scan extends Selection {
      *
      * @return the order of the ordering clustering key
      */
-    public Order getOrder() {
-      return order;
+    public Order getOrder() { // 获取排序方向
+      return order; // 返回排序方向（ASC或DESC）
     }
 
     /**
@@ -472,30 +472,30 @@ public class Scan extends Selection {
      * @return {@code true} if the other object is "equal to" this object otherwise {@code false}
      */
     @Override
-    public boolean equals(Object o) {
-      if (o == this) {
-        return true;
+    public boolean equals(Object o) { // 重写equals方法，判断两个Ordering对象是否相等
+      if (o == this) { // 判断是否是同一个对象引用
+        return true; // 同一个对象引用，返回true
       }
-      if (!(o instanceof Ordering)) {
-        return false;
+      if (!(o instanceof Ordering)) { // 判断对象类型是否为Ordering
+        return false; // 不是Ordering类型，返回false
       }
-      Ordering other = (Ordering) o;
-      return (columnName.equals(other.columnName) && order.equals(other.order));
+      Ordering other = (Ordering) o; // 将对象转换为Ordering类型
+      return (columnName.equals(other.columnName) && order.equals(other.order)); // 比较列名和排序方向是否都相等
     }
 
     @Override
-    public int hashCode() {
-      return Objects.hash(columnName, order);
+    public int hashCode() { // 重写hashCode方法，与equals方法保持一致
+      return Objects.hash(columnName, order); // 使用列名和排序方向生成哈希码
     }
 
     @Override
-    public String toString() {
-      return columnName + "-" + order;
+    public String toString() { // 重写toString方法，返回Ordering对象的字符串表示
+      return columnName + "-" + order; // 返回"列名-排序方向"格式的字符串
     }
 
-    public enum Order {
-      ASC,
-      DESC,
+    public enum Order { // Order枚举：定义排序方向，包含升序和降序两种选项
+      ASC, // 升序（Ascending）
+      DESC, // 降序（Descending）
     }
   }
 }

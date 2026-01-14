@@ -25,9 +25,9 @@ import javax.annotation.concurrent.Immutable;
  * @author Hiroyuki Yamada
  */
 @Immutable
-public class ConditionalExpression {
-  private final Column<?> column;
-  private final Operator operator;
+public class ConditionalExpression { // 条件表达式类，用于在MutationCondition中构建条件判断，封装列名、值和操作符，支持多种数据类型的条件比较操作
+  private final Column<?> column; // 目标列对象，存储列名和对应的值，用于条件比较，类型为Column<?>支持多种数据类型
+  private final Operator operator; // 操作符枚举，定义比较运算类型（如等于、大于、小于、LIKE等），用于构建条件表达式
 
   /**
    * Constructs a {@code ConditionalExpression} with the specified column name, value and operator.
@@ -42,8 +42,8 @@ public class ConditionalExpression {
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
   @Deprecated
-  public ConditionalExpression(String columnName, Value<?> value, Operator operator) {
-    this(ScalarDbUtils.toColumn(value).copyWith(columnName), operator);
+  public ConditionalExpression(String columnName, Value<?> value, Operator operator) { // 已废弃的构造函数，使用列名、Value对象和操作符创建条件表达式，内部将Value转换为Column对象
+    this(ScalarDbUtils.toColumn(value).copyWith(columnName), operator); // 使用工具类将Value转换为Column，并设置列名，然后调用包级构造函数
   }
 
   /**
@@ -52,9 +52,9 @@ public class ConditionalExpression {
    * @param column a target column used to compare
    * @param operator an operator used to compare the target column
    */
-  ConditionalExpression(Column<?> column, Operator operator) {
-    this.column = column;
-    this.operator = operator;
+  ConditionalExpression(Column<?> column, Operator operator) { // 包级构造函数，直接使用Column对象和操作符创建条件表达式，这是主要的实现方式
+    this.column = column; // 初始化列对象，包含列名和值
+    this.operator = operator; // 初始化操作符，定义比较类型
   }
 
   /**
@@ -67,8 +67,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, boolean booleanValue, Operator operator) {
-    this(BooleanColumn.of(columnName, booleanValue), operator);
+  public ConditionalExpression(String columnName, boolean booleanValue, Operator operator) { // 已废弃的构造函数，使用boolean值创建BOOLEAN类型的条件表达式
+    this(BooleanColumn.of(columnName, booleanValue), operator); // 创建BooleanColumn对象并调用包级构造函数
   }
 
   /**
@@ -81,8 +81,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, int intValue, Operator operator) {
-    this(IntColumn.of(columnName, intValue), operator);
+  public ConditionalExpression(String columnName, int intValue, Operator operator) { // 已废弃的构造函数，使用int值创建INT类型的条件表达式
+    this(IntColumn.of(columnName, intValue), operator); // 创建IntColumn对象并调用包级构造函数
   }
 
   /**
@@ -95,8 +95,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, long bigIntValue, Operator operator) {
-    this(BigIntColumn.of(columnName, bigIntValue), operator);
+  public ConditionalExpression(String columnName, long bigIntValue, Operator operator) { // 已废弃的构造函数，使用long值创建BIGINT类型的条件表达式
+    this(BigIntColumn.of(columnName, bigIntValue), operator); // 创建BigIntColumn对象并调用包级构造函数
   }
 
   /**
@@ -109,8 +109,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, float floatValue, Operator operator) {
-    this(FloatColumn.of(columnName, floatValue), operator);
+  public ConditionalExpression(String columnName, float floatValue, Operator operator) { // 已废弃的构造函数，使用float值创建FLOAT类型的条件表达式
+    this(FloatColumn.of(columnName, floatValue), operator); // 创建FloatColumn对象并调用包级构造函数
   }
 
   /**
@@ -123,8 +123,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, double doubleValue, Operator operator) {
-    this(DoubleColumn.of(columnName, doubleValue), operator);
+  public ConditionalExpression(String columnName, double doubleValue, Operator operator) { // 已废弃的构造函数，使用double值创建DOUBLE类型的条件表达式
+    this(DoubleColumn.of(columnName, doubleValue), operator); // 创建DoubleColumn对象并调用包级构造函数
   }
 
   /**
@@ -137,8 +137,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, String textValue, Operator operator) {
-    this(TextColumn.of(columnName, textValue), operator);
+  public ConditionalExpression(String columnName, String textValue, Operator operator) { // 已废弃的构造函数，使用String值创建TEXT类型的条件表达式
+    this(TextColumn.of(columnName, textValue), operator); // 创建TextColumn对象并调用包级构造函数
   }
 
   /**
@@ -151,8 +151,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, byte[] blobValue, Operator operator) {
-    this(BlobColumn.of(columnName, blobValue), operator);
+  public ConditionalExpression(String columnName, byte[] blobValue, Operator operator) { // 已废弃的构造函数，使用byte数组创建BLOB类型的条件表达式
+    this(BlobColumn.of(columnName, blobValue), operator); // 创建BlobColumn对象并调用包级构造函数
   }
 
   /**
@@ -165,8 +165,8 @@ public class ConditionalExpression {
    *     to build a condition instead
    */
   @Deprecated
-  public ConditionalExpression(String columnName, ByteBuffer blobValue, Operator operator) {
-    this(BlobColumn.of(columnName, blobValue), operator);
+  public ConditionalExpression(String columnName, ByteBuffer blobValue, Operator operator) { // 已废弃的构造函数，使用ByteBuffer创建BLOB类型的条件表达式
+    this(BlobColumn.of(columnName, blobValue), operator); // 创建BlobColumn对象并调用包级构造函数
   }
 
   /**
@@ -176,8 +176,8 @@ public class ConditionalExpression {
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
   @Deprecated
-  public String getName() {
-    return column.getName();
+  public String getName() { // 已废弃的方法，返回目标列的列名
+    return column.getName(); // 从Column对象中获取列名
   }
 
   /**
@@ -187,8 +187,8 @@ public class ConditionalExpression {
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
   @Deprecated
-  public Value<?> getValue() {
-    return ScalarDbUtils.toValue(column).copyWith("");
+  public Value<?> getValue() { // 已废弃的方法，返回用于比较的值对象
+    return ScalarDbUtils.toValue(column).copyWith(""); // 将Column转换为Value并设置空名称
   }
 
   /**
@@ -199,8 +199,8 @@ public class ConditionalExpression {
    *
    * @return the target column
    */
-  public Column<?> getColumn() {
-    return column;
+  public Column<?> getColumn() { // 返回用于比较的目标列对象，主要用于内部使用，可能会有破坏性变更
+    return column; // 返回Column对象
   }
 
   /**
@@ -208,8 +208,8 @@ public class ConditionalExpression {
    *
    * @return the BOOLEAN value to compare with the target column
    */
-  public boolean getBooleanValue() {
-    return column.getBooleanValue();
+  public boolean getBooleanValue() { // 返回BOOLEAN类型的比较值
+    return column.getBooleanValue(); // 从Column对象中获取布尔值
   }
 
   /**
@@ -217,8 +217,8 @@ public class ConditionalExpression {
    *
    * @return the INT value to compare with the target column
    */
-  public int getIntValue() {
-    return column.getIntValue();
+  public int getIntValue() { // 返回INT类型的比较值
+    return column.getIntValue(); // 从Column对象中获取整数值
   }
 
   /**
@@ -226,8 +226,8 @@ public class ConditionalExpression {
    *
    * @return the BIGINT value to compare with the target column
    */
-  public long getBigIntValue() {
-    return column.getBigIntValue();
+  public long getBigIntValue() { // 返回BIGINT类型的比较值
+    return column.getBigIntValue(); // 从Column对象中获取长整数值
   }
 
   /**
@@ -235,8 +235,8 @@ public class ConditionalExpression {
    *
    * @return the FLOAT value to compare with the target column
    */
-  public float getFloatValue() {
-    return column.getFloatValue();
+  public float getFloatValue() { // 返回FLOAT类型的比较值
+    return column.getFloatValue(); // 从Column对象中获取浮点数值
   }
 
   /**
@@ -244,8 +244,8 @@ public class ConditionalExpression {
    *
    * @return the DOUBLE value to compare with the target column
    */
-  public double getDoubleValue() {
-    return column.getDoubleValue();
+  public double getDoubleValue() { // 返回DOUBLE类型的比较值
+    return column.getDoubleValue(); // 从Column对象中获取双精度浮点数值
   }
 
   /**
@@ -253,8 +253,8 @@ public class ConditionalExpression {
    *
    * @return the TEXT value to compare with the target column
    */
-  public String getTextValue() {
-    return column.getTextValue();
+  public String getTextValue() { // 返回TEXT类型的比较值
+    return column.getTextValue(); // 从Column对象中获取文本值
   }
 
   /**
@@ -262,8 +262,8 @@ public class ConditionalExpression {
    *
    * @return the BLOB value to compare with the target column as a ByteBuffer type
    */
-  public ByteBuffer getBlobValue() {
-    return getBlobValueAsByteBuffer();
+  public ByteBuffer getBlobValue() { // 返回BLOB类型的比较值，以ByteBuffer形式
+    return getBlobValueAsByteBuffer(); // 委托给getBlobValueAsByteBuffer方法
   }
 
   /**
@@ -271,8 +271,8 @@ public class ConditionalExpression {
    *
    * @return the BLOB value to compare with the target column as a ByteBuffer type
    */
-  public ByteBuffer getBlobValueAsByteBuffer() {
-    return column.getBlobValueAsByteBuffer();
+  public ByteBuffer getBlobValueAsByteBuffer() { // 返回BLOB类型的比较值，以ByteBuffer形式
+    return column.getBlobValueAsByteBuffer(); // 从Column对象中获取ByteBuffer形式的BLOB值
   }
 
   /**
@@ -280,8 +280,8 @@ public class ConditionalExpression {
    *
    * @return the BLOB value to compare with the target column as a byte array type
    */
-  public byte[] getBlobValueAsBytes() {
-    return column.getBlobValueAsBytes();
+  public byte[] getBlobValueAsBytes() { // 返回BLOB类型的比较值，以字节数组形式
+    return column.getBlobValueAsBytes(); // 从Column对象中获取字节数组形式的BLOB值
   }
 
   /**
@@ -289,8 +289,8 @@ public class ConditionalExpression {
    *
    * @return the DATE value to compare with the target column
    */
-  public LocalDate getDateValue() {
-    return column.getDateValue();
+  public LocalDate getDateValue() { // 返回DATE类型的比较值
+    return column.getDateValue(); // 从Column对象中获取LocalDate值
   }
 
   /**
@@ -298,8 +298,8 @@ public class ConditionalExpression {
    *
    * @return the TIME value to compare with the target column
    */
-  public LocalTime getTimeValue() {
-    return column.getTimeValue();
+  public LocalTime getTimeValue() { // 返回TIME类型的比较值
+    return column.getTimeValue(); // 从Column对象中获取LocalTime值
   }
 
   /**
@@ -307,8 +307,8 @@ public class ConditionalExpression {
    *
    * @return the TIMESTAMP value to compare with the target column
    */
-  public LocalDateTime getTimestampValue() {
-    return column.getTimestampValue();
+  public LocalDateTime getTimestampValue() { // 返回TIMESTAMP类型的比较值
+    return column.getTimestampValue(); // 从Column对象中获取LocalDateTime值
   }
 
   /**
@@ -316,8 +316,8 @@ public class ConditionalExpression {
    *
    * @return the TIMESTAMPTZ value to compare with the target column
    */
-  public Instant getTimestampTZValue() {
-    return column.getTimestampTZValue();
+  public Instant getTimestampTZValue() { // 返回TIMESTAMPTZ（带时区时间戳）类型的比较值
+    return column.getTimestampTZValue(); // 从Column对象中获取Instant值
   }
 
   /**
@@ -332,8 +332,8 @@ public class ConditionalExpression {
    *
    * @return the value to compare with the target column as an Object type
    */
-  public Object getValueAsObject() {
-    return column.getValueAsObject();
+  public Object getValueAsObject() { // 返回比较值，以Object形式，根据实际类型返回对应的包装类型
+    return column.getValueAsObject(); // 从Column对象中获取Object形式的值
   }
 
   /**
@@ -341,8 +341,8 @@ public class ConditionalExpression {
    *
    * @return the operator used to compare the target column
    */
-  public Operator getOperator() {
-    return operator;
+  public Operator getOperator() { // 返回用于比较的操作符
+    return operator; // 返回操作符枚举值
   }
 
   /**
@@ -358,40 +358,40 @@ public class ConditionalExpression {
    * @return {@code true} if the other object is "equal to" this object otherwise {@code false}
    */
   @Override
-  public boolean equals(Object o) {
-    if (o == this) {
-      return true;
+  public boolean equals(Object o) { // 重写equals方法，判断两个ConditionalExpression对象是否相等
+    if (o == this) { // 如果是同一对象引用
+      return true; // 直接返回true
     }
-    if (!(o instanceof ConditionalExpression)) {
-      return false;
+    if (!(o instanceof ConditionalExpression)) { // 如果对象类型不是ConditionalExpression
+      return false; // 返回false
     }
-    ConditionalExpression other = (ConditionalExpression) o;
-    return column.equals(other.column) && operator.equals(other.operator);
+    ConditionalExpression other = (ConditionalExpression) o; // 类型转换为ConditionalExpression
+    return column.equals(other.column) && operator.equals(other.operator); // 比较列对象和操作符是否都相等
   }
 
   @Override
-  public int hashCode() {
-    return Objects.hash(column, operator);
+  public int hashCode() { // 重写hashCode方法，与equals方法保持一致
+    return Objects.hash(column, operator); // 使用Objects.hash方法基于列和操作符生成哈希码
   }
 
   @Override
-  public String toString() {
-    return MoreObjects.toStringHelper(this)
-        .add("column", column)
-        .add("operator", operator)
-        .toString();
+  public String toString() { // 重写toString方法，返回对象的字符串表示
+    return MoreObjects.toStringHelper(this) // 使用Google Guava的MoreObjects工具类构建字符串
+        .add("column", column) // 添加列对象信息
+        .add("operator", operator) // 添加操作符信息
+        .toString(); // 构建最终的字符串
   }
 
-  public enum Operator {
-    EQ,
-    NE,
-    GT,
-    GTE,
-    LT,
-    LTE,
-    IS_NULL,
-    IS_NOT_NULL,
-    LIKE,
-    NOT_LIKE,
+  public enum Operator { // 操作符枚举，定义条件表达式中支持的所有比较运算类型
+    EQ, // 等于操作符（=）
+    NE, // 不等于操作符（!=或<>）
+    GT, // 大于操作符（>）
+    GTE, // 大于等于操作符（>=）
+    LT, // 小于操作符（<）
+    LTE, // 小于等于操作符（<=）
+    IS_NULL, // 判断为空操作符（IS NULL）
+    IS_NOT_NULL, // 判断不为空操作符（IS NOT NULL）
+    LIKE, // 模糊匹配操作符（LIKE）
+    NOT_LIKE, // 不模糊匹配操作符（NOT LIKE）
   }
 }

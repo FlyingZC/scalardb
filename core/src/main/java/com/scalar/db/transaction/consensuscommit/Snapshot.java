@@ -52,265 +52,265 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @NotThreadSafe
-public class Snapshot {
-  private static final Logger logger = LoggerFactory.getLogger(Snapshot.class);
-  private final String id;
-  private final Isolation isolation;
-  private final TransactionTableMetadataManager tableMetadataManager;
-  private final ParallelExecutor parallelExecutor;
+public class Snapshot { // 快照类，用于管理事务执行过程中的读写集合，实现可串行化隔离级别的快照读和冲突检测
+  private static final Logger logger = LoggerFactory.getLogger(Snapshot.class); // 日志记录器，用于记录该类的日志信息
+  private final String id; // 事务ID，用于标识当前事务
+  private final Isolation isolation; // 隔离级别，决定事务的并发控制策略（如可串行化、可重复读等）
+  private final TransactionTableMetadataManager tableMetadataManager; // 事务表元数据管理器，用于获取表元数据信息
+  private final ParallelExecutor parallelExecutor; // 并行执行器，用于并行执行验证任务
 
   // The read set stores information about the records that are read in this transaction. This is
   // used as a previous version for write operations.
-  private final ConcurrentMap<Key, Optional<TransactionResult>> readSet;
+  private final ConcurrentMap<Key, Optional<TransactionResult>> readSet; // 读集合，存储事务中读取的记录信息，用作写操作的前置版本，用于冲突检测和结果合并
 
   // The get set stores information about the records retrieved by Get operations in this
   // transaction. This is used for validation and snapshot reads.
-  private final ConcurrentMap<Get, Optional<TransactionResult>> getSet;
+  private final ConcurrentMap<Get, Optional<TransactionResult>> getSet; // Get集合，存储通过Get操作获取的记录，用于可串行化验证和快照读取
 
   // The scan set stores information about the records retrieved by Scan operations in this
   // transaction. This is used for validation and snapshot reads.
-  private final Map<Scan, LinkedHashMap<Key, TransactionResult>> scanSet;
+  private final Map<Scan, LinkedHashMap<Key, TransactionResult>> scanSet; // Scan集合，存储通过Scan操作获取的记录，用于可串行化验证和快照读取，使用LinkedHashMap保持扫描顺序
 
   // The scanner set stores information about scanners that are not fully scanned. This is used for
   // validation.
-  private final List<ScannerInfo> scannerSet;
+  private final List<ScannerInfo> scannerSet; // Scanner集合，存储未完全扫描的Scanner信息，用于可串行化验证
 
   // The write set stores information about writes in this transaction.
-  private final Map<Key, Put> writeSet;
+  private final Map<Key, Put> writeSet; // 写集合，存储事务中的Put操作，用于提交阶段的数据持久化
 
   // The delete set stores information about deletes in this transaction.
-  private final Map<Key, Delete> deleteSet;
+  private final Map<Key, Delete> deleteSet; // 删除集合，存储事务中的Delete操作，用于提交阶段的数据删除
 
-  public Snapshot(
-      String id,
-      Isolation isolation,
-      TransactionTableMetadataManager tableMetadataManager,
-      ParallelExecutor parallelExecutor) {
-    this.id = id;
-    this.isolation = isolation;
-    this.tableMetadataManager = tableMetadataManager;
-    this.parallelExecutor = parallelExecutor;
-    readSet = new ConcurrentHashMap<>();
-    getSet = new ConcurrentHashMap<>();
-    scanSet = new HashMap<>();
-    writeSet = new HashMap<>();
-    deleteSet = new HashMap<>();
-    scannerSet = new ArrayList<>();
+  public Snapshot( // 构造函数，创建一个新的快照实例
+      String id, // 事务ID
+      Isolation isolation, // 隔离级别
+      TransactionTableMetadataManager tableMetadataManager, // 表元数据管理器
+      ParallelExecutor parallelExecutor) { // 并行执行器
+    this.id = id; // 初始化事务ID
+    this.isolation = isolation; // 初始化隔离级别
+    this.tableMetadataManager = tableMetadataManager; // 初始化表元数据管理器
+    this.parallelExecutor = parallelExecutor; // 初始化并行执行器
+    readSet = new ConcurrentHashMap<>(); // 初始化读集合，使用ConcurrentHashMap支持并发访问
+    getSet = new ConcurrentHashMap<>(); // 初始化Get集合，使用ConcurrentHashMap支持并发访问
+    scanSet = new HashMap<>(); // 初始化Scan集合
+    writeSet = new HashMap<>(); // 初始化写集合
+    deleteSet = new HashMap<>(); // 初始化删除集合
+    scannerSet = new ArrayList<>(); // 初始化Scanner集合
   }
 
   @VisibleForTesting
-  Snapshot(
-      String id,
-      Isolation isolation,
-      TransactionTableMetadataManager tableMetadataManager,
-      ParallelExecutor parallelExecutor,
-      ConcurrentMap<Key, Optional<TransactionResult>> readSet,
-      ConcurrentMap<Get, Optional<TransactionResult>> getSet,
-      Map<Scan, LinkedHashMap<Key, TransactionResult>> scanSet,
-      Map<Key, Put> writeSet,
-      Map<Key, Delete> deleteSet,
-      List<ScannerInfo> scannerSet) {
-    this.id = id;
-    this.isolation = isolation;
-    this.tableMetadataManager = tableMetadataManager;
-    this.parallelExecutor = parallelExecutor;
-    this.readSet = readSet;
-    this.getSet = getSet;
-    this.scanSet = scanSet;
-    this.writeSet = writeSet;
-    this.deleteSet = deleteSet;
-    this.scannerSet = scannerSet;
+  Snapshot( // 测试用构造函数，允许注入所有集合
+      String id, // 事务ID
+      Isolation isolation, // 隔离级别
+      TransactionTableMetadataManager tableMetadataManager, // 表元数据管理器
+      ParallelExecutor parallelExecutor, // 并行执行器
+      ConcurrentMap<Key, Optional<TransactionResult>> readSet, // 读集合
+      ConcurrentMap<Get, Optional<TransactionResult>> getSet, // Get集合
+      Map<Scan, LinkedHashMap<Key, TransactionResult>> scanSet, // Scan集合
+      Map<Key, Put> writeSet, // 写集合
+      Map<Key, Delete> deleteSet, // 删除集合
+      List<ScannerInfo> scannerSet) { // Scanner集合
+    this.id = id; // 初始化事务ID
+    this.isolation = isolation; // 初始化隔离级别
+    this.tableMetadataManager = tableMetadataManager; // 初始化表元数据管理器
+    this.parallelExecutor = parallelExecutor; // 初始化并行执行器
+    this.readSet = readSet; // 使用注入的读集合
+    this.getSet = getSet; // 使用注入的Get集合
+    this.scanSet = scanSet; // 使用注入的Scan集合
+    this.writeSet = writeSet; // 使用注入的写集合
+    this.deleteSet = deleteSet; // 使用注入的删除集合
+    this.scannerSet = scannerSet; // 使用注入的Scanner集合
   }
 
   // Although this class is not thread-safe, this method is actually thread-safe because the readSet
   // is a concurrent map
-  public void putIntoReadSet(Key key, Optional<TransactionResult> result) {
-    readSet.put(key, result);
+  public void putIntoReadSet(Key key, Optional<TransactionResult> result) { // 将记录添加到读集合，此方法实际是线程安全的，因为readSet是ConcurrentMap
+    readSet.put(key, result); // 将键值对存入读集合
   }
 
   // Although this class is not thread-safe, this method is actually thread-safe because the getSet
   // is a concurrent map
-  public void putIntoGetSet(Get get, Optional<TransactionResult> result) {
-    getSet.put(get, result);
+  public void putIntoGetSet(Get get, Optional<TransactionResult> result) { // 将Get操作结果添加到Get集合，此方法实际是线程安全的，因为getSet是ConcurrentMap
+    getSet.put(get, result); // 将Get操作和结果存入Get集合
   }
 
-  public void putIntoScanSet(Scan scan, LinkedHashMap<Key, TransactionResult> results) {
-    scanSet.put(scan, results);
+  public void putIntoScanSet(Scan scan, LinkedHashMap<Key, TransactionResult> results) { // 将Scan操作结果添加到Scan集合
+    scanSet.put(scan, results); // 将Scan操作和结果存入Scan集合，使用LinkedHashMap保持扫描顺序
   }
 
-  public void putIntoWriteSet(Key key, Put put) {
-    if (deleteSet.containsKey(key)) {
-      throw new IllegalArgumentException(
+  public void putIntoWriteSet(Key key, Put put) { // 将Put操作添加到写集合，处理合并和冲突检测
+    if (deleteSet.containsKey(key)) { // 检查该键是否已在删除集合中
+      throw new IllegalArgumentException( // 抛出异常，不允许对已删除的数据进行写操作
           CoreError.CONSENSUS_COMMIT_WRITING_ALREADY_DELETED_DATA_NOT_ALLOWED.buildMessage());
     }
-    if (writeSet.containsKey(key)) {
-      if (isInsertModeEnabled(put)) {
-        throw new IllegalArgumentException(
+    if (writeSet.containsKey(key)) { // 检查该键是否已在写集合中
+      if (isInsertModeEnabled(put)) { // 检查新Put是否启用了插入模式
+        throw new IllegalArgumentException( // 抛出异常，不允许对已写入的数据进行插入操作
             CoreError.CONSENSUS_COMMIT_INSERTING_ALREADY_WRITTEN_DATA_NOT_ALLOWED.buildMessage());
       }
 
       // merge the previous put in the write set and the new put
-      Put originalPut = writeSet.get(key);
-      PutBuilder.BuildableFromExisting putBuilder = Put.newBuilder(originalPut);
-      for (Column<?> value : put.getColumns().values()) {
-        putBuilder = putBuilder.value(value);
+      Put originalPut = writeSet.get(key); // 获取写集合中原有的Put操作
+      PutBuilder.BuildableFromExisting putBuilder = Put.newBuilder(originalPut); // 基于原有Put创建构建器
+      for (Column<?> value : put.getColumns().values()) { // 遍历新Put的所有列
+        putBuilder = putBuilder.value(value); // 将新列值合并到构建器中
       }
 
       // If the implicit pre-read is enabled for the new put, it should also be enabled for the
-      // merged put. However, if the previous put is in insert mode, this doesn’t apply. This is
+      // merged put. However, if the previous put is in insert mode, this doesn't apply. This is
       // because, in insert mode, the read set is not used during the preparation phase. Therefore,
       // we only need to enable the implicit pre-read if the previous put is not in insert mode
-      if (isImplicitPreReadEnabled(put) && !isInsertModeEnabled(originalPut)) {
-        putBuilder = putBuilder.enableImplicitPreRead();
+      if (isImplicitPreReadEnabled(put) && !isInsertModeEnabled(originalPut)) { // 如果新Put启用了隐式预读且原Put不是插入模式
+        putBuilder = putBuilder.enableImplicitPreRead(); // 为合并后的Put启用隐式预读
       }
 
-      writeSet.put(key, putBuilder.build());
-    } else {
-      writeSet.put(key, put);
+      writeSet.put(key, putBuilder.build()); // 将合并后的Put存入写集合
+    } else { // 如果键不在写集合中
+      writeSet.put(key, put); // 直接将Put存入写集合
     }
   }
 
-  public void putIntoDeleteSet(Key key, Delete delete) {
-    Put put = writeSet.get(key);
-    if (put != null) {
-      if (isInsertModeEnabled(put)) {
-        throw new IllegalArgumentException(
+  public void putIntoDeleteSet(Key key, Delete delete) { // 将Delete操作添加到删除集合，处理与写集合的冲突
+    Put put = writeSet.get(key); // 检查该键是否在写集合中
+    if (put != null) { // 如果键在写集合中
+      if (isInsertModeEnabled(put)) { // 检查Put是否启用了插入模式
+        throw new IllegalArgumentException( // 抛出异常，不允许删除已插入的数据
             CoreError.CONSENSUS_COMMIT_DELETING_ALREADY_INSERTED_DATA_NOT_ALLOWED.buildMessage());
       }
 
-      writeSet.remove(key);
+      writeSet.remove(key); // 从写集合中移除该键
     }
 
-    deleteSet.put(key, delete);
+    deleteSet.put(key, delete); // 将Delete操作存入删除集合
   }
 
-  public void putIntoScannerSet(Scan scan, LinkedHashMap<Key, TransactionResult> results) {
-    scannerSet.add(new ScannerInfo(scan, results));
+  public void putIntoScannerSet(Scan scan, LinkedHashMap<Key, TransactionResult> results) { // 将Scanner信息添加到Scanner集合，用于未完全扫描的情况
+    scannerSet.add(new ScannerInfo(scan, results)); // 创建ScannerInfo对象并添加到集合中
   }
 
-  public Collection<Map.Entry<Key, Put>> getWriteSet() {
-    return new ArrayList<>(writeSet.entrySet());
+  public Collection<Map.Entry<Key, Put>> getWriteSet() { // 获取写集合的所有条目
+    return new ArrayList<>(writeSet.entrySet()); // 返回写集合条目的新列表
   }
 
-  public Collection<Map.Entry<Key, Delete>> getDeleteSet() {
-    return new ArrayList<>(deleteSet.entrySet());
+  public Collection<Map.Entry<Key, Delete>> getDeleteSet() { // 获取删除集合的所有条目
+    return new ArrayList<>(deleteSet.entrySet()); // 返回删除集合条目的新列表
   }
 
-  public Collection<Map.Entry<Scan, LinkedHashMap<Key, TransactionResult>>> getScanSet() {
-    return new ArrayList<>(scanSet.entrySet());
+  public Collection<Map.Entry<Scan, LinkedHashMap<Key, TransactionResult>>> getScanSet() { // 获取Scan集合的所有条目
+    return new ArrayList<>(scanSet.entrySet()); // 返回Scan集合条目的新列表
   }
 
-  public Collection<ScannerInfo> getScannerSet() {
-    return new ArrayList<>(scannerSet);
+  public Collection<ScannerInfo> getScannerSet() { // 获取Scanner集合的所有条目
+    return new ArrayList<>(scannerSet); // 返回Scanner集合的新列表
   }
 
-  public Collection<Map.Entry<Get, Optional<TransactionResult>>> getGetSet() {
-    return new ArrayList<>(getSet.entrySet());
+  public Collection<Map.Entry<Get, Optional<TransactionResult>>> getGetSet() { // 获取Get集合的所有条目
+    return new ArrayList<>(getSet.entrySet()); // 返回Get集合条目的新列表
   }
 
-  public boolean containsKeyInReadSet(Key key) {
-    return readSet.containsKey(key);
+  public boolean containsKeyInReadSet(Key key) { // 检查键是否在读集合中
+    return readSet.containsKey(key); // 返回读集合是否包含该键
   }
 
   @Nullable
-  public Optional<TransactionResult> getFromReadSet(Key key) {
-    return readSet.get(key);
+  public Optional<TransactionResult> getFromReadSet(Key key) { // 从读集合中获取指定键的结果
+    return readSet.get(key); // 返回读集合中该键对应的结果
   }
 
-  public boolean containsKeyInGetSet(Get get) {
-    return getSet.containsKey(get);
+  public boolean containsKeyInGetSet(Get get) { // 检查Get操作是否在Get集合中
+    return getSet.containsKey(get); // 返回Get集合是否包含该Get操作
   }
 
-  public boolean containsKeyInWriteSet(Key key) {
-    return writeSet.containsKey(key);
+  public boolean containsKeyInWriteSet(Key key) { // 检查键是否在写集合中
+    return writeSet.containsKey(key); // 返回写集合是否包含该键
   }
 
-  public boolean containsKeyInDeleteSet(Key key) {
-    return deleteSet.containsKey(key);
+  public boolean containsKeyInDeleteSet(Key key) { // 检查键是否在删除集合中
+    return deleteSet.containsKey(key); // 返回删除集合是否包含该键
   }
 
-  public boolean hasWritesOrDeletes() {
-    return !writeSet.isEmpty() || !deleteSet.isEmpty();
+  public boolean hasWritesOrDeletes() { // 检查事务是否有写或删除操作
+    return !writeSet.isEmpty() || !deleteSet.isEmpty(); // 返回写集合或删除集合是否非空
   }
 
-  public boolean hasReads() {
-    return !getSet.isEmpty() || !scanSet.isEmpty() || !scannerSet.isEmpty();
+  public boolean hasReads() { // 检查事务是否有读操作
+    return !getSet.isEmpty() || !scanSet.isEmpty() || !scannerSet.isEmpty(); // 返回Get集合、Scan集合或Scanner集合是否非空
   }
 
-  public Optional<TransactionResult> getResult(Key key) throws CrudException {
-    Optional<TransactionResult> result = readSet.getOrDefault(key, Optional.empty());
-    return mergeResult(key, result);
+  public Optional<TransactionResult> getResult(Key key) throws CrudException { // 获取指定键的事务结果，合并读集合和写集合的数据
+    Optional<TransactionResult> result = readSet.getOrDefault(key, Optional.empty()); // 从读集合获取结果，如果不存在则返回空
+    return mergeResult(key, result); // 合并读集合和写集合的结果
   }
 
-  public Optional<TransactionResult> getResult(Key key, Get get) throws CrudException {
-    Optional<TransactionResult> result = getSet.getOrDefault(get, Optional.empty());
-    return mergeResult(key, result, get.getConjunctions());
+  public Optional<TransactionResult> getResult(Key key, Get get) throws CrudException { // 获取指定键和Get操作的事务结果，考虑条件过滤
+    Optional<TransactionResult> result = getSet.getOrDefault(get, Optional.empty()); // 从Get集合获取结果，如果不存在则返回空
+    return mergeResult(key, result, get.getConjunctions()); // 合并结果并应用条件过滤
   }
 
-  public Optional<LinkedHashMap<Key, TransactionResult>> getResults(Scan scan) {
-    if (!scanSet.containsKey(scan)) {
-      return Optional.empty();
+  public Optional<LinkedHashMap<Key, TransactionResult>> getResults(Scan scan) { // 获取Scan操作的结果集
+    if (!scanSet.containsKey(scan)) { // 检查Scan操作是否在Scan集合中
+      return Optional.empty(); // 返回空Optional
     }
-    return Optional.of(scanSet.get(scan));
+    return Optional.of(scanSet.get(scan)); // 返回Scan操作对应的结果集
   }
 
-  private Optional<TransactionResult> mergeResult(Key key, Optional<TransactionResult> result)
+  private Optional<TransactionResult> mergeResult(Key key, Optional<TransactionResult> result) // 合并读集合和写集合的结果
       throws CrudException {
-    if (deleteSet.containsKey(key)) {
-      return Optional.empty();
-    } else if (writeSet.containsKey(key)) {
+    if (deleteSet.containsKey(key)) { // 检查键是否在删除集合中
+      return Optional.empty(); // 返回空Optional，表示记录已被删除
+    } else if (writeSet.containsKey(key)) { // 检查键是否在写集合中
       // merge the result in the read set and the put in the write set
-      return Optional.of(
-          new TransactionResult(
-              new MergedResult(result, writeSet.get(key), getTableMetadata(key))));
-    } else {
-      return result;
+      return Optional.of( // 返回合并后的结果
+          new TransactionResult( // 创建新的事务结果对象
+              new MergedResult(result, writeSet.get(key), getTableMetadata(key)))); // 使用MergedResult合并读结果和写操作
+    } else { // 如果键不在删除集合和写集合中
+      return result; // 直接返回读集合的结果
     }
   }
 
-  public Optional<TransactionResult> mergeResult(
-      Key key, Optional<TransactionResult> result, Set<Conjunction> conjunctions)
+  public Optional<TransactionResult> mergeResult( // 合并结果并应用条件过滤
+      Key key, Optional<TransactionResult> result, Set<Conjunction> conjunctions) // 键、结果和条件集合
       throws CrudException {
-    Optional<TransactionResult> ret = mergeResult(key, result);
+    Optional<TransactionResult> ret = mergeResult(key, result); // 先合并读集合和写集合的结果
 
-    if (conjunctions.isEmpty()) {
+    if (conjunctions.isEmpty()) { // 检查条件集合是否为空
       // We can just return the result without checking the condition if there is no condition.
-      return ret;
+      return ret; // 直接返回合并结果，无需检查条件
     }
 
-    return ret.filter(
-        r ->
-            // We need to apply conditions if it is a merged result because the transaction’s write
+    return ret.filter( // 过滤结果，应用条件检查
+        r -> // 对每个结果
+            // We need to apply conditions if it is a merged result because the transaction's write
             // makes the record no longer match the conditions.
-            !r.isMergedResult()
-                || ScalarDbUtils.columnsMatchAnyOfConjunctions(r.getColumns(), conjunctions));
+            !r.isMergedResult() // 如果不是合并结果，或者
+                || ScalarDbUtils.columnsMatchAnyOfConjunctions(r.getColumns(), conjunctions)); // 合并结果的列匹配任一条件
   }
 
-  private TableMetadata getTableMetadata(Key key) throws CrudException {
+  private TableMetadata getTableMetadata(Key key) throws CrudException { // 获取指定键对应的表元数据
     try {
-      TransactionTableMetadata metadata =
+      TransactionTableMetadata metadata = // 从表元数据管理器获取事务表元数据
           tableMetadataManager.getTransactionTableMetadata(key.getNamespace(), key.getTable());
-      if (metadata == null) {
-        throw new IllegalArgumentException(
-            CoreError.TABLE_NOT_FOUND.buildMessage(
-                ScalarDbUtils.getFullTableName(key.getNamespace(), key.getTable())));
+      if (metadata == null) { // 检查元数据是否为空
+        throw new IllegalArgumentException( // 抛出异常，表未找到
+            CoreError.TABLE_NOT_FOUND.buildMessage( // 构建表未找到的错误消息
+                ScalarDbUtils.getFullTableName(key.getNamespace(), key.getTable()))); // 获取完整表名
       }
-      return metadata.getTableMetadata();
-    } catch (ExecutionException e) {
-      throw new CrudException(e.getMessage(), e, id);
+      return metadata.getTableMetadata(); // 返回表元数据
+    } catch (ExecutionException e) { // 捕获执行异常
+      throw new CrudException(e.getMessage(), e, id); // 转换为Crud异常并抛出
     }
   }
 
-  public void to(MutationComposer composer) throws ExecutionException {
-    for (Entry<Key, Put> entry : writeSet.entrySet()) {
-      TransactionResult result =
+  public void to(MutationComposer composer) throws ExecutionException { // 将快照中的变更转换为变更组合器的操作
+    for (Entry<Key, Put> entry : writeSet.entrySet()) { // 遍历写集合的所有条目
+      TransactionResult result = // 获取该键对应的读集合结果
           readSet.containsKey(entry.getKey()) ? readSet.get(entry.getKey()).orElse(null) : null;
-      composer.add(entry.getValue(), result);
+      composer.add(entry.getValue(), result); // 将Put操作和前置结果添加到变更组合器
     }
-    for (Entry<Key, Delete> entry : deleteSet.entrySet()) {
-      TransactionResult result =
+    for (Entry<Key, Delete> entry : deleteSet.entrySet()) { // 遍历删除集合的所有条目
+      TransactionResult result = // 获取该键对应的读集合结果
           readSet.containsKey(entry.getKey()) ? readSet.get(entry.getKey()).orElse(null) : null;
-      composer.add(entry.getValue(), result);
+      composer.add(entry.getValue(), result); // 将Delete操作和前置结果添加到变更组合器
     }
   }
 
@@ -343,69 +343,69 @@ public class Snapshot {
    * @param scan the scan to be verified
    * @param results the results of the scan
    */
-  public void verifyNoOverlap(Scan scan, Map<Snapshot.Key, TransactionResult> results) {
-    if (isWriteSetOrDeleteSetOverlappedWith(scan, results)) {
-      throw new IllegalArgumentException(
+  public void verifyNoOverlap(Scan scan, Map<Snapshot.Key, TransactionResult> results) { // 验证Scan操作是否与之前的写或删除操作重叠
+    if (isWriteSetOrDeleteSetOverlappedWith(scan, results)) { // 检查写集合或删除集合是否与Scan结果重叠
+      throw new IllegalArgumentException( // 抛出异常，不允许扫描已写入或已删除的数据
           CoreError.CONSENSUS_COMMIT_SCANNING_ALREADY_WRITTEN_OR_DELETED_DATA_NOT_ALLOWED
-              .buildMessage());
+              .buildMessage()); // 构建错误消息
     }
   }
 
-  private boolean isWriteSetOrDeleteSetOverlappedWith(
-      Scan scan, Map<Snapshot.Key, TransactionResult> results) {
-    if (isDeleteSetOverlappedWith(results)) {
-      return true;
+  private boolean isWriteSetOrDeleteSetOverlappedWith( // 检查写集合或删除集合是否与Scan结果重叠
+      Scan scan, Map<Snapshot.Key, TransactionResult> results) { // Scan操作和结果集
+    if (isDeleteSetOverlappedWith(results)) { // 检查删除集合是否与结果重叠
+      return true; // 返回true，表示重叠
     }
 
-    if (scan instanceof ScanWithIndex) {
-      return isWriteSetOverlappedWith((ScanWithIndex) scan, results);
-    } else if (scan instanceof ScanAll) {
-      return isWriteSetOverlappedWith((ScanAll) scan, results);
-    } else {
-      return isWriteSetOverlappedWith(scan, results);
+    if (scan instanceof ScanWithIndex) { // 如果是索引Scan
+      return isWriteSetOverlappedWith((ScanWithIndex) scan, results); // 检查写集合与索引Scan的重叠
+    } else if (scan instanceof ScanAll) { // 如果是全表Scan
+      return isWriteSetOverlappedWith((ScanAll) scan, results); // 检查写集合与全表Scan的重叠
+    } else { // 普通Scan
+      return isWriteSetOverlappedWith(scan, results); // 检查写集合与普通Scan的重叠
     }
   }
 
-  private boolean isDeleteSetOverlappedWith(Map<Snapshot.Key, TransactionResult> results) {
-    for (Map.Entry<Key, Delete> entry : deleteSet.entrySet()) {
-      if (results.containsKey(entry.getKey())) {
-        return true;
+  private boolean isDeleteSetOverlappedWith(Map<Snapshot.Key, TransactionResult> results) { // 检查删除集合是否与结果重叠
+    for (Map.Entry<Key, Delete> entry : deleteSet.entrySet()) { // 遍历删除集合的所有条目
+      if (results.containsKey(entry.getKey())) { // 检查结果集是否包含该键
+        return true; // 返回true，表示重叠
       }
     }
-    return false;
+    return false; // 返回false，表示无重叠
   }
 
-  private boolean isWriteSetOverlappedWith(
-      ScanWithIndex scanWithIndex, Map<Snapshot.Key, TransactionResult> results) {
-    for (Map.Entry<Key, Put> entry : writeSet.entrySet()) {
-      if (results.containsKey(entry.getKey())) {
-        return true;
+  private boolean isWriteSetOverlappedWith( // 检查写集合是否与索引Scan重叠
+      ScanWithIndex scanWithIndex, Map<Snapshot.Key, TransactionResult> results) { // 索引Scan和结果集
+    for (Map.Entry<Key, Put> entry : writeSet.entrySet()) { // 遍历写集合的所有条目
+      if (results.containsKey(entry.getKey())) { // 检查结果集是否包含该键
+        return true; // 返回true，表示重叠
       }
 
-      Put put = entry.getValue();
-      if (!put.forNamespace().equals(scanWithIndex.forNamespace())
-          || !put.forTable().equals(scanWithIndex.forTable())) {
-        continue;
+      Put put = entry.getValue(); // 获取Put操作
+      if (!put.forNamespace().equals(scanWithIndex.forNamespace()) // 检查命名空间是否匹配
+          || !put.forTable().equals(scanWithIndex.forTable())) { // 检查表名是否匹配
+        continue; // 不匹配则继续下一个条目
       }
 
-      if (!areConjunctionsOverlapped(put, scanWithIndex)) {
-        continue;
+      if (!areConjunctionsOverlapped(put, scanWithIndex)) { // 检查条件是否重叠
+        continue; // 不重叠则继续下一个条目
       }
 
-      Map<String, Column<?>> columns = getAllColumns(put);
-      Column<?> indexColumn = scanWithIndex.getPartitionKey().getColumns().get(0);
-      String indexColumnName = indexColumn.getName();
-      if (columns.containsKey(indexColumnName)
-          && columns.get(indexColumnName).equals(indexColumn)) {
-        return true;
+      Map<String, Column<?>> columns = getAllColumns(put); // 获取Put的所有列
+      Column<?> indexColumn = scanWithIndex.getPartitionKey().getColumns().get(0); // 获取索引列
+      String indexColumnName = indexColumn.getName(); // 获取索引列名
+      if (columns.containsKey(indexColumnName) // 检查Put是否包含索引列
+          && columns.get(indexColumnName).equals(indexColumn)) { // 检查索引列值是否匹配
+        return true; // 返回true，表示重叠
       }
     }
-    return false;
+    return false; // 返回false，表示无重叠
   }
 
-  private boolean isWriteSetOverlappedWith(
-      ScanAll scanAll, Map<Snapshot.Key, TransactionResult> results) {
-    for (Map.Entry<Key, Put> entry : writeSet.entrySet()) {
+  private boolean isWriteSetOverlappedWith( // 检查写集合是否与全表Scan重叠
+      ScanAll scanAll, Map<Snapshot.Key, TransactionResult> results) { // 全表Scan和结果集
+    for (Map.Entry<Key, Put> entry : writeSet.entrySet()) { // 遍历写集合的所有条目
       // We need to consider three cases here to prevent scan-after-write.
       //   1) A put operation overlaps the scan range regardless of the update (put) results.
       //   2) A put operation does not overlap the scan range as a result of the update.
@@ -420,146 +420,146 @@ public class Snapshot {
       // yet. Thus, we need to evaluate if the scan condition potentially matches put operations.
 
       // Check for cases 1 and 2
-      if (results.containsKey(entry.getKey())) {
-        return true;
+      if (results.containsKey(entry.getKey())) { // 检查结果集是否包含该键
+        return true; // 返回true，表示重叠（情况1和2）
       }
 
       // Check for case 3
-      Put put = entry.getValue();
-      if (!put.forNamespace().equals(scanAll.forNamespace())
-          || !put.forTable().equals(scanAll.forTable())) {
-        continue;
+      Put put = entry.getValue(); // 获取Put操作
+      if (!put.forNamespace().equals(scanAll.forNamespace()) // 检查命名空间是否匹配
+          || !put.forTable().equals(scanAll.forTable())) { // 检查表名是否匹配
+        continue; // 不匹配则继续下一个条目
       }
 
-      if (areConjunctionsOverlapped(put, scanAll)) {
-        return true;
+      if (areConjunctionsOverlapped(put, scanAll)) { // 检查条件是否重叠
+        return true; // 返回true，表示重叠（情况3）
       }
     }
-    return false;
+    return false; // 返回false，表示无重叠
   }
 
-  private boolean isWriteSetOverlappedWith(
-      Scan scan, Map<Snapshot.Key, TransactionResult> results) {
-    for (Map.Entry<Key, Put> entry : writeSet.entrySet()) {
-      if (results.containsKey(entry.getKey())) {
-        return true;
+  private boolean isWriteSetOverlappedWith( // 检查写集合是否与普通Scan重叠
+      Scan scan, Map<Snapshot.Key, TransactionResult> results) { // 普通Scan和结果集
+    for (Map.Entry<Key, Put> entry : writeSet.entrySet()) { // 遍历写集合的所有条目
+      if (results.containsKey(entry.getKey())) { // 检查结果集是否包含该键
+        return true; // 返回true，表示重叠
       }
 
-      Put put = entry.getValue();
-      if (!put.forNamespace().equals(scan.forNamespace())
-          || !put.forTable().equals(scan.forTable())
-          || !put.getPartitionKey().equals(scan.getPartitionKey())) {
-        continue;
+      Put put = entry.getValue(); // 获取Put操作
+      if (!put.forNamespace().equals(scan.forNamespace()) // 检查命名空间是否匹配
+          || !put.forTable().equals(scan.forTable()) // 检查表名是否匹配
+          || !put.getPartitionKey().equals(scan.getPartitionKey())) { // 检查分区键是否匹配
+        continue; // 不匹配则继续下一个条目
       }
 
-      if (!areConjunctionsOverlapped(put, scan)) {
-        continue;
+      if (!areConjunctionsOverlapped(put, scan)) { // 检查条件是否重叠
+        continue; // 不重叠则继续下一个条目
       }
 
       // If partition keys match and a primary key does not have a clustering key
-      if (!put.getClusteringKey().isPresent()) {
-        return true;
+      if (!put.getClusteringKey().isPresent()) { // 检查是否有聚类键
+        return true; // 无聚类键则返回true，表示重叠
       }
 
-      com.scalar.db.io.Key writtenKey = put.getClusteringKey().get();
-      boolean isStartGiven = scan.getStartClusteringKey().isPresent();
-      boolean isEndGiven = scan.getEndClusteringKey().isPresent();
+      com.scalar.db.io.Key writtenKey = put.getClusteringKey().get(); // 获取写入的聚类键
+      boolean isStartGiven = scan.getStartClusteringKey().isPresent(); // 检查是否指定了起始聚类键
+      boolean isEndGiven = scan.getEndClusteringKey().isPresent(); // 检查是否指定了结束聚类键
 
       // If no range is specified, which means it scans the whole partition space
-      if (!isStartGiven && !isEndGiven) {
-        return true;
+      if (!isStartGiven && !isEndGiven) { // 如果未指定范围
+        return true; // 返回true，表示重叠（扫描整个分区空间）
       }
 
-      if (isStartGiven && isEndGiven) {
-        com.scalar.db.io.Key startKey = scan.getStartClusteringKey().get();
-        com.scalar.db.io.Key endKey = scan.getEndClusteringKey().get();
+      if (isStartGiven && isEndGiven) { // 如果同时指定了起始和结束聚类键
+        com.scalar.db.io.Key startKey = scan.getStartClusteringKey().get(); // 获取起始聚类键
+        com.scalar.db.io.Key endKey = scan.getEndClusteringKey().get(); // 获取结束聚类键
         // If startKey <= writtenKey <= endKey
-        if ((scan.getStartInclusive() && writtenKey.equals(startKey))
-            || (writtenKey.compareTo(startKey) > 0 && writtenKey.compareTo(endKey) < 0)
-            || (scan.getEndInclusive() && writtenKey.equals(endKey))) {
-          return true;
+        if ((scan.getStartInclusive() && writtenKey.equals(startKey)) // 如果起始包含且写入键等于起始键
+            || (writtenKey.compareTo(startKey) > 0 && writtenKey.compareTo(endKey) < 0) // 或者写入键在范围内
+            || (scan.getEndInclusive() && writtenKey.equals(endKey))) { // 或者结束包含且写入键等于结束键
+          return true; // 返回true，表示重叠
         }
       }
 
-      if (isStartGiven && !isEndGiven) {
-        com.scalar.db.io.Key startKey = scan.getStartClusteringKey().get();
+      if (isStartGiven && !isEndGiven) { // 如果只指定了起始聚类键
+        com.scalar.db.io.Key startKey = scan.getStartClusteringKey().get(); // 获取起始聚类键
         // If startKey <= writtenKey
-        if ((scan.getStartInclusive() && startKey.equals(writtenKey))
-            || writtenKey.compareTo(startKey) > 0) {
-          return true;
+        if ((scan.getStartInclusive() && startKey.equals(writtenKey)) // 如果起始包含且起始键等于写入键
+            || writtenKey.compareTo(startKey) > 0) { // 或者写入键大于起始键
+          return true; // 返回true，表示重叠
         }
       }
 
-      if (!isStartGiven) {
-        com.scalar.db.io.Key endKey = scan.getEndClusteringKey().get();
+      if (!isStartGiven) { // 如果只指定了结束聚类键
+        com.scalar.db.io.Key endKey = scan.getEndClusteringKey().get(); // 获取结束聚类键
         // If writtenKey <= endKey
-        if ((scan.getEndInclusive() && writtenKey.equals(endKey))
-            || writtenKey.compareTo(endKey) < 0) {
-          return true;
+        if ((scan.getEndInclusive() && writtenKey.equals(endKey)) // 如果结束包含且写入键等于结束键
+            || writtenKey.compareTo(endKey) < 0) { // 或者写入键小于结束键
+          return true; // 返回true，表示重叠
         }
       }
     }
-    return false;
+    return false; // 返回false，表示无重叠
   }
 
-  private boolean areConjunctionsOverlapped(Put put, Scan scan) {
-    if (scan.getConjunctions().isEmpty()) {
-      return true;
+  private boolean areConjunctionsOverlapped(Put put, Scan scan) { // 检查Put和Scan的条件是否重叠
+    if (scan.getConjunctions().isEmpty()) { // 检查Scan是否无条件
+      return true; // 返回true，表示重叠（无条件Scan与任何Put都重叠）
     }
 
-    Map<String, Column<?>> columns = getAllColumns(put);
-    return ScalarDbUtils.columnsMatchAnyOfConjunctions(columns, scan.getConjunctions());
+    Map<String, Column<?>> columns = getAllColumns(put); // 获取Put的所有列
+    return ScalarDbUtils.columnsMatchAnyOfConjunctions(columns, scan.getConjunctions()); // 检查列是否匹配任一条件
   }
 
-  private Map<String, Column<?>> getAllColumns(Put put) {
-    Map<String, Column<?>> columns = new HashMap<>(put.getColumns());
-    put.getPartitionKey().getColumns().forEach(column -> columns.put(column.getName(), column));
-    put.getClusteringKey()
-        .ifPresent(
-            key -> key.getColumns().forEach(column -> columns.put(column.getName(), column)));
-    return columns;
+  private Map<String, Column<?>> getAllColumns(Put put) { // 获取Put的所有列，包括分区键、聚类键和普通列
+    Map<String, Column<?>> columns = new HashMap<>(put.getColumns()); // 创建包含普通列的Map
+    put.getPartitionKey().getColumns().forEach(column -> columns.put(column.getName(), column)); // 添加分区键列
+    put.getClusteringKey() // 如果有聚类键
+        .ifPresent( // 则处理聚类键
+            key -> key.getColumns().forEach(column -> columns.put(column.getName(), column))); // 添加聚类键列
+    return columns; // 返回包含所有列的Map
   }
 
   @VisibleForTesting
-  void toSerializable(DistributedStorage storage)
+  void toSerializable(DistributedStorage storage) // 执行可串行化验证，检查是否存在反依赖
       throws ExecutionException, ValidationConflictException {
-    if (isolation != Isolation.SERIALIZABLE) {
-      return;
+    if (isolation != Isolation.SERIALIZABLE) { // 检查隔离级别是否为可串行化
+      return; // 不是可串行化则直接返回
     }
 
-    List<ParallelExecutorTask> tasks = new ArrayList<>();
+    List<ParallelExecutorTask> tasks = new ArrayList<>(); // 创建并行任务列表
 
     // Scan set is re-validated to check if there is no anti-dependency
-    for (Map.Entry<Scan, LinkedHashMap<Key, TransactionResult>> entry : scanSet.entrySet()) {
-      tasks.add(() -> validateScanResults(storage, entry.getKey(), entry.getValue(), false));
+    for (Map.Entry<Scan, LinkedHashMap<Key, TransactionResult>> entry : scanSet.entrySet()) { // 遍历Scan集合
+      tasks.add(() -> validateScanResults(storage, entry.getKey(), entry.getValue(), false)); // 添加Scan结果验证任务
     }
 
     // Scanner set is re-validated to check if there is no anti-dependency
-    for (ScannerInfo scannerInfo : scannerSet) {
-      tasks.add(() -> validateScanResults(storage, scannerInfo.scan, scannerInfo.results, true));
+    for (ScannerInfo scannerInfo : scannerSet) { // 遍历Scanner集合
+      tasks.add(() -> validateScanResults(storage, scannerInfo.scan, scannerInfo.results, true)); // 添加Scanner结果验证任务
     }
 
     // Get set is re-validated to check if there is no anti-dependency
-    for (Map.Entry<Get, Optional<TransactionResult>> entry : getSet.entrySet()) {
-      Get get = entry.getKey();
-      TableMetadata metadata = getTableMetadata(get);
+    for (Map.Entry<Get, Optional<TransactionResult>> entry : getSet.entrySet()) { // 遍历Get集合
+      Get get = entry.getKey(); // 获取Get操作
+      TableMetadata metadata = getTableMetadata(get); // 获取表元数据
 
-      if (ScalarDbUtils.isSecondaryIndexSpecified(get, metadata)) {
+      if (ScalarDbUtils.isSecondaryIndexSpecified(get, metadata)) { // 检查是否指定了二级索引
         // For Get with index
-        tasks.add(() -> validateGetWithIndexResult(storage, get, entry.getValue(), metadata));
-      } else {
+        tasks.add(() -> validateGetWithIndexResult(storage, get, entry.getValue(), metadata)); // 添加带索引的Get结果验证任务
+      } else { // 普通Get
         // For other Get
 
-        Key key = new Key(get);
-        if (writeSet.containsKey(key) || deleteSet.containsKey(key)) {
-          continue;
+        Key key = new Key(get); // 创建键对象
+        if (writeSet.containsKey(key) || deleteSet.containsKey(key)) { // 检查键是否在写集合或删除集合中
+          continue; // 在集合中则跳过验证
         }
 
-        tasks.add(() -> validateGetResult(storage, get, entry.getValue(), metadata));
+        tasks.add(() -> validateGetResult(storage, get, entry.getValue(), metadata)); // 添加Get结果验证任务
       }
     }
 
-    parallelExecutor.validateRecords(tasks, id);
+    parallelExecutor.validateRecords(tasks, id); // 并行执行所有验证任务
   }
 
   /**
@@ -584,354 +584,355 @@ public class Snapshot {
    * @throws ExecutionException if a storage operation fails
    * @throws ValidationConflictException if the scan results are changed by another transaction
    */
-  private void validateScanResults(
-      DistributedStorage storage,
-      Scan scan,
-      LinkedHashMap<Key, TransactionResult> results,
-      boolean notFullyScannedScanner)
+  private void validateScanResults( // 验证Scan结果，检查是否存在反依赖
+      DistributedStorage storage, // 分布式存储
+      Scan scan, // Scan操作
+      LinkedHashMap<Key, TransactionResult> results, // 原始Scan结果
+      boolean notFullyScannedScanner) // 是否为未完全扫描的Scanner
       throws ExecutionException, ValidationConflictException {
-    Scanner scanner = null;
+    Scanner scanner = null; // 初始化Scanner对象
     try {
-      TableMetadata metadata = getTableMetadata(scan);
+      TableMetadata metadata = getTableMetadata(scan); // 获取表元数据
 
-      scanner = storage.scan(ConsensusCommitUtils.prepareScanForStorage(scan, metadata));
+      scanner = storage.scan(ConsensusCommitUtils.prepareScanForStorage(scan, metadata)); // 执行Scan操作获取最新数据
 
       // Initialize the iterator for the latest scan results
-      Optional<Result> latestResult = getNextResult(scanner, scan);
+      Optional<Result> latestResult = getNextResult(scanner, scan); // 初始化最新Scan结果的迭代器
 
       // Initialize the iterator for the original scan results
-      Iterator<Entry<Key, TransactionResult>> originalResultIterator =
+      Iterator<Entry<Key, TransactionResult>> originalResultIterator = // 初始化原始Scan结果的迭代器
           results.entrySet().iterator();
-      Entry<Key, TransactionResult> originalResultEntry =
+      Entry<Key, TransactionResult> originalResultEntry = // 获取原始Scan结果的第一个条目
           Iterators.getNext(originalResultIterator, null);
 
       // Compare the records of the iterators
-      while (latestResult.isPresent() && originalResultEntry != null) {
-        TransactionResult latestTxResult = new TransactionResult(latestResult.get());
-        Key key = new Key(scan, latestTxResult, metadata);
+      while (latestResult.isPresent() && originalResultEntry != null) { // 同时遍历最新结果和原始结果
+        TransactionResult latestTxResult = new TransactionResult(latestResult.get()); // 将最新结果转换为事务结果
+        Key key = new Key(scan, latestTxResult, metadata); // 从最新结果创建键对象
 
-        if (latestTxResult.getId() != null && latestTxResult.getId().equals(id)) {
+        if (latestTxResult.getId() != null && latestTxResult.getId().equals(id)) { // 检查记录是否由当前事务插入/删除/更新
           // The record is inserted/deleted/updated by this transaction
 
           // Skip the record of the latest scan results
-          latestResult = getNextResult(scanner, scan);
+          latestResult = getNextResult(scanner, scan); // 跳过最新Scan结果中的该记录
 
-          if (originalResultEntry.getKey().equals(key)) {
+          if (originalResultEntry.getKey().equals(key)) { // 检查原始结果中是否有该键
             // The record is updated by this transaction
 
             // Skip the record of the original scan results
-            originalResultEntry = Iterators.getNext(originalResultIterator, null);
-          } else {
+            originalResultEntry = Iterators.getNext(originalResultIterator, null); // 跳过原始Scan结果中的该记录
+          } else { // 记录由当前事务插入或删除
             // The record is inserted/deleted by this transaction
           }
 
-          continue;
+          continue; // 继续下一个记录
         }
 
         // Compare the records of the original scan results and the latest scan results
-        if (!originalResultEntry.getKey().equals(key)) {
-          if (writeSet.containsKey(originalResultEntry.getKey())
-              || deleteSet.containsKey(originalResultEntry.getKey())) {
+        if (!originalResultEntry.getKey().equals(key)) { // 检查原始结果和最新结果的键是否不同
+          if (writeSet.containsKey(originalResultEntry.getKey()) // 检查原始结果的键是否在写集合中
+              || deleteSet.containsKey(originalResultEntry.getKey())) { // 或在删除集合中
             // The record is inserted/deleted/updated by this transaction
 
             // Skip the record of the original scan results
-            originalResultEntry = Iterators.getNext(originalResultIterator, null);
-            continue;
+            originalResultEntry = Iterators.getNext(originalResultIterator, null); // 跳过原始Scan结果中的该记录
+            continue; // 继续下一个记录
           }
 
           // The record is inserted/deleted by another transaction
-          throwExceptionDueToAntiDependency();
+          throwExceptionDueToAntiDependency(); // 抛出反依赖异常
         }
-        if (isChanged(latestTxResult, originalResultEntry.getValue())) {
+        if (isChanged(latestTxResult, originalResultEntry.getValue())) { // 检查记录是否被其他事务更新
           // The record is updated by another transaction
-          throwExceptionDueToAntiDependency();
+          throwExceptionDueToAntiDependency(); // 抛出反依赖异常
         }
 
         // Proceed to the next record
-        latestResult = getNextResult(scanner, scan);
-        originalResultEntry = Iterators.getNext(originalResultIterator, null);
+        latestResult = getNextResult(scanner, scan); // 移动到下一个最新结果
+        originalResultEntry = Iterators.getNext(originalResultIterator, null); // 移动到下一个原始结果
       }
 
-      while (originalResultEntry != null) {
-        if (writeSet.containsKey(originalResultEntry.getKey())
-            || deleteSet.containsKey(originalResultEntry.getKey())) {
+      while (originalResultEntry != null) { // 处理剩余的原始结果
+        if (writeSet.containsKey(originalResultEntry.getKey()) // 检查键是否在写集合中
+            || deleteSet.containsKey(originalResultEntry.getKey())) { // 或在删除集合中
           // The record is inserted/deleted/updated by this transaction
 
           // Skip the record of the original scan results
-          originalResultEntry = Iterators.getNext(originalResultIterator, null);
-        } else {
+          originalResultEntry = Iterators.getNext(originalResultIterator, null); // 跳过原始Scan结果中的该记录
+        } else { // 记录由其他事务插入或删除
           // The record is inserted/deleted by another transaction
-          throwExceptionDueToAntiDependency();
+          throwExceptionDueToAntiDependency(); // 抛出反依赖异常
         }
       }
 
-      if (!latestResult.isPresent()) {
-        return;
+      if (!latestResult.isPresent()) { // 检查是否还有最新结果
+        return; // 无最新结果则返回
       }
 
-      if (scan.getLimit() != 0 && results.size() == scan.getLimit()) {
-        // We’ve already checked up to the limit, so no further checks are needed
-        return;
+      if (scan.getLimit() != 0 && results.size() == scan.getLimit()) { // 检查是否达到扫描限制
+        // We've already checked up to the limit, so no further checks are needed
+        return; // 已检查到限制，无需进一步检查
       }
 
-      if (notFullyScannedScanner) {
+      if (notFullyScannedScanner) { // 检查是否为未完全扫描的Scanner
         // If the scanner is not fully scanned, no further checks are needed
-        return;
+        return; // 未完全扫描则无需进一步检查
       }
 
       // Check if there are any remaining records in the latest scan results
-      while (latestResult.isPresent()) {
-        TransactionResult latestTxResult = new TransactionResult(latestResult.get());
+      while (latestResult.isPresent()) { // 检查剩余的最新结果
+        TransactionResult latestTxResult = new TransactionResult(latestResult.get()); // 将最新结果转换为事务结果
 
-        if (latestTxResult.getId() != null && latestTxResult.getId().equals(id)) {
+        if (latestTxResult.getId() != null && latestTxResult.getId().equals(id)) { // 检查记录是否由当前事务插入/删除
           // The record is inserted/deleted by this transaction
 
           // Skip the record
-          latestResult = getNextResult(scanner, scan);
-        } else {
+          latestResult = getNextResult(scanner, scan); // 跳过该记录
+        } else { // 记录由其他事务插入
           // The record is inserted by another transaction
-          throwExceptionDueToAntiDependency();
+          throwExceptionDueToAntiDependency(); // 抛出反依赖异常
         }
       }
-    } finally {
-      if (scanner != null) {
+    } finally { // 确保Scanner被关闭
+      if (scanner != null) { // 检查Scanner是否非空
         try {
-          scanner.close();
-        } catch (IOException e) {
-          logger.warn("Failed to close the scanner. Transaction ID: {}", id, e);
+          scanner.close(); // 关闭Scanner
+        } catch (IOException e) { // 捕获IO异常
+          logger.warn("Failed to close the scanner. Transaction ID: {}", id, e); // 记录警告日志
         }
       }
     }
   }
 
-  private Optional<Result> getNextResult(Scanner scanner, Scan scan) throws ExecutionException {
-    Optional<Result> next = scanner.one();
-    if (!next.isPresent()) {
-      return next;
+  private Optional<Result> getNextResult(Scanner scanner, Scan scan) throws ExecutionException { // 获取Scanner的下一个结果，应用条件过滤
+    Optional<Result> next = scanner.one(); // 获取下一个结果
+    if (!next.isPresent()) { // 检查是否有结果
+      return next; // 无结果则返回空Optional
     }
 
-    if (!scan.getConjunctions().isEmpty()) {
+    if (!scan.getConjunctions().isEmpty()) { // 检查Scan是否有条件
       // Because we also get records whose before images match the conjunctions, we need to check if
       // the current status of the records actually match the conjunctions.
-      next =
+      next = // 过滤结果，检查当前状态是否匹配条件
           next.filter(
               r ->
-                  ScalarDbUtils.columnsMatchAnyOfConjunctions(
+                  ScalarDbUtils.columnsMatchAnyOfConjunctions( // 检查列是否匹配任一条件
                       r.getColumns(), scan.getConjunctions()));
     }
 
-    return next.isPresent() ? next : getNextResult(scanner, scan);
+    return next.isPresent() ? next : getNextResult(scanner, scan); // 如果结果匹配条件则返回，否则递归获取下一个结果
   }
 
-  private void validateGetWithIndexResult(
-      DistributedStorage storage,
-      Get get,
-      Optional<TransactionResult> originalResult,
-      TableMetadata metadata)
+  private void validateGetWithIndexResult( // 验证带索引的Get结果
+      DistributedStorage storage, // 分布式存储
+      Get get, // Get操作
+      Optional<TransactionResult> originalResult, // 原始结果
+      TableMetadata metadata) // 表元数据
       throws ExecutionException, ValidationConflictException {
-    assert get.forNamespace().isPresent() && get.forTable().isPresent();
+    assert get.forNamespace().isPresent() && get.forTable().isPresent(); // 断言命名空间和表名存在
 
     // If this transaction or another transaction inserts records into the index range,
     // the Get with index operation may retrieve multiple records, which would result in
     // an IllegalArgumentException. Therefore, we use Scan with index instead.
-    Scan scanWithIndex =
+    Scan scanWithIndex = // 创建带索引的Scan操作
         Scan.newBuilder()
-            .namespace(get.forNamespace().get())
-            .table(get.forTable().get())
-            .indexKey(get.getPartitionKey())
-            .whereOr(
-                get.getConjunctions().stream()
-                    .map(c -> ConditionSetBuilder.andConditionSet(c.getConditions()).build())
-                    .collect(Collectors.toSet()))
-            .consistency(get.getConsistency())
-            .attributes(get.getAttributes())
-            .build();
+            .namespace(get.forNamespace().get()) // 设置命名空间
+            .table(get.forTable().get()) // 设置表名
+            .indexKey(get.getPartitionKey()) // 设置索引键
+            .whereOr( // 设置条件
+                get.getConjunctions().stream() // 获取所有条件
+                    .map(c -> ConditionSetBuilder.andConditionSet(c.getConditions()).build()) // 构建条件集
+                    .collect(Collectors.toSet())) // 收集为Set
+            .consistency(get.getConsistency()) // 设置一致性级别
+            .attributes(get.getAttributes()) // 设置属性
+            .build(); // 构建Scan操作
 
-    LinkedHashMap<Key, TransactionResult> results = new LinkedHashMap<>(1);
-    originalResult.ifPresent(r -> results.put(new Snapshot.Key(scanWithIndex, r, metadata), r));
+    LinkedHashMap<Key, TransactionResult> results = new LinkedHashMap<>(1); // 创建结果Map，容量为1
+    originalResult.ifPresent(r -> results.put(new Snapshot.Key(scanWithIndex, r, metadata), r)); // 如果有原始结果则添加到Map
 
     // Validate the result to check if there is no anti-dependency
-    validateScanResults(storage, scanWithIndex, results, false);
+    validateScanResults(storage, scanWithIndex, results, false); // 验证Scan结果，检查反依赖
   }
 
-  private void validateGetResult(
-      DistributedStorage storage,
-      Get get,
-      Optional<TransactionResult> originalResult,
-      TableMetadata metadata)
+  private void validateGetResult( // 验证Get结果
+      DistributedStorage storage, // 分布式存储
+      Get get, // Get操作
+      Optional<TransactionResult> originalResult, // 原始结果
+      TableMetadata metadata) // 表元数据
       throws ExecutionException, ValidationConflictException {
     // Check if a read record is not changed
-    Optional<TransactionResult> latestResult =
+    Optional<TransactionResult> latestResult = // 获取最新结果
         storage
-            .get(ConsensusCommitUtils.prepareGetForStorage(get, metadata))
-            .map(TransactionResult::new);
+            .get(ConsensusCommitUtils.prepareGetForStorage(get, metadata)) // 执行Get操作
+            .map(TransactionResult::new); // 转换为事务结果
 
-    if (!get.getConjunctions().isEmpty()) {
+    if (!get.getConjunctions().isEmpty()) { // 检查Get是否有条件
       // Because we also get records whose before images match the conjunctions, we need to check if
       // the current status of the records actually match the conjunctions.
-      latestResult =
+      latestResult = // 过滤结果，检查当前状态是否匹配条件
           latestResult.filter(
               r ->
-                  ScalarDbUtils.columnsMatchAnyOfConjunctions(
+                  ScalarDbUtils.columnsMatchAnyOfConjunctions( // 检查列是否匹配任一条件
                       r.getColumns(), get.getConjunctions()));
     }
 
-    if (isChanged(latestResult, originalResult)) {
-      throwExceptionDueToAntiDependency();
+    if (isChanged(latestResult, originalResult)) { // 检查结果是否发生变化
+      throwExceptionDueToAntiDependency(); // 抛出反依赖异常
     }
   }
 
-  private TableMetadata getTableMetadata(Operation operation) throws ExecutionException {
-    TransactionTableMetadata transactionTableMetadata =
+  private TableMetadata getTableMetadata(Operation operation) throws ExecutionException { // 获取操作的表元数据
+    TransactionTableMetadata transactionTableMetadata = // 获取事务表元数据
         getTransactionTableMetadata(tableMetadataManager, operation);
-    return transactionTableMetadata.getTableMetadata();
+    return transactionTableMetadata.getTableMetadata(); // 返回表元数据
   }
 
-  private boolean isChanged(
-      Optional<TransactionResult> latestResult, Optional<TransactionResult> result) {
-    if (latestResult.isPresent() != result.isPresent()) {
-      return true;
+  private boolean isChanged( // 检查结果是否发生变化
+      Optional<TransactionResult> latestResult, // 最新结果
+      Optional<TransactionResult> result) { // 原始结果
+    if (latestResult.isPresent() != result.isPresent()) { // 检查存在性是否不同
+      return true; // 存在性不同则返回true
     }
-    if (!latestResult.isPresent()) {
-      return false;
+    if (!latestResult.isPresent()) { // 检查是否都为空
+      return false; // 都为空则返回false
     }
-    return isChanged(latestResult.get(), result.get());
+    return isChanged(latestResult.get(), result.get()); // 比较具体结果
   }
 
-  private boolean isChanged(TransactionResult latestResult, TransactionResult result) {
-    return !Objects.equals(latestResult.getId(), result.getId());
+  private boolean isChanged(TransactionResult latestResult, TransactionResult result) { // 检查具体结果是否发生变化
+    return !Objects.equals(latestResult.getId(), result.getId()); // 比较事务ID是否不同
   }
 
-  private void throwExceptionDueToAntiDependency() throws ValidationConflictException {
-    throw new ValidationConflictException(
-        CoreError.CONSENSUS_COMMIT_ANTI_DEPENDENCY_FOUND.buildMessage(), id);
+  private void throwExceptionDueToAntiDependency() throws ValidationConflictException { // 抛出反依赖异常
+    throw new ValidationConflictException( // 创建验证冲突异常
+        CoreError.CONSENSUS_COMMIT_ANTI_DEPENDENCY_FOUND.buildMessage(), id); // 构建错误消息并设置事务ID
   }
 
   @Immutable
-  public static final class Key implements Comparable<Key> {
-    private final String namespace;
-    private final String table;
-    private final com.scalar.db.io.Key partitionKey;
-    private final Optional<com.scalar.db.io.Key> clusteringKey;
+  public static final class Key implements Comparable<Key> { // 键类，用于标识记录，实现Comparable接口以支持排序
+    private final String namespace; // 命名空间
+    private final String table; // 表名
+    private final com.scalar.db.io.Key partitionKey; // 分区键
+    private final Optional<com.scalar.db.io.Key> clusteringKey; // 聚类键（可选）
 
-    public Key(Get get) {
-      this((Operation) get);
+    public Key(Get get) { // 从Get操作创建键
+      this((Operation) get); // 调用Operation构造函数
     }
 
-    public Key(Get get, Result result, TableMetadata tableMetadata) {
-      this.namespace = get.forNamespace().get();
-      this.table = get.forTable().get();
-      this.partitionKey = ScalarDbUtils.getPartitionKey(result, tableMetadata);
-      this.clusteringKey = ScalarDbUtils.getClusteringKey(result, tableMetadata);
+    public Key(Get get, Result result, TableMetadata tableMetadata) { // 从Get操作和结果创建键
+      this.namespace = get.forNamespace().get(); // 获取命名空间
+      this.table = get.forTable().get(); // 获取表名
+      this.partitionKey = ScalarDbUtils.getPartitionKey(result, tableMetadata); // 从结果获取分区键
+      this.clusteringKey = ScalarDbUtils.getClusteringKey(result, tableMetadata); // 从结果获取聚类键
     }
 
-    public Key(Put put) {
-      this((Operation) put);
+    public Key(Put put) { // 从Put操作创建键
+      this((Operation) put); // 调用Operation构造函数
     }
 
-    public Key(Delete delete) {
-      this((Operation) delete);
+    public Key(Delete delete) { // 从Delete操作创建键
+      this((Operation) delete); // 调用Operation构造函数
     }
 
-    public Key(Scan scan, Result result, TableMetadata tableMetadata) {
-      this.namespace = scan.forNamespace().get();
-      this.table = scan.forTable().get();
-      this.partitionKey = ScalarDbUtils.getPartitionKey(result, tableMetadata);
-      this.clusteringKey = ScalarDbUtils.getClusteringKey(result, tableMetadata);
+    public Key(Scan scan, Result result, TableMetadata tableMetadata) { // 从Scan操作和结果创建键
+      this.namespace = scan.forNamespace().get(); // 获取命名空间
+      this.table = scan.forTable().get(); // 获取表名
+      this.partitionKey = ScalarDbUtils.getPartitionKey(result, tableMetadata); // 从结果获取分区键
+      this.clusteringKey = ScalarDbUtils.getClusteringKey(result, tableMetadata); // 从结果获取聚类键
     }
 
-    private Key(Operation operation) {
-      namespace = operation.forNamespace().get();
-      table = operation.forTable().get();
-      partitionKey = operation.getPartitionKey();
-      clusteringKey = operation.getClusteringKey();
+    private Key(Operation operation) { // 从操作创建键（私有构造函数）
+      namespace = operation.forNamespace().get(); // 获取命名空间
+      table = operation.forTable().get(); // 获取表名
+      partitionKey = operation.getPartitionKey(); // 获取分区键
+      clusteringKey = operation.getClusteringKey(); // 获取聚类键
     }
 
-    public String getNamespace() {
-      return namespace;
+    public String getNamespace() { // 获取命名空间
+      return namespace; // 返回命名空间
     }
 
-    public String getTable() {
-      return table;
+    public String getTable() { // 获取表名
+      return table; // 返回表名
     }
 
-    public com.scalar.db.io.Key getPartitionKey() {
-      return partitionKey;
+    public com.scalar.db.io.Key getPartitionKey() { // 获取分区键
+      return partitionKey; // 返回分区键
     }
 
-    public Optional<com.scalar.db.io.Key> getClusteringKey() {
-      return clusteringKey;
-    }
-
-    @Override
-    public int hashCode() {
-      return Objects.hash(namespace, table, partitionKey, clusteringKey);
+    public Optional<com.scalar.db.io.Key> getClusteringKey() { // 获取聚类键
+      return clusteringKey; // 返回聚类键
     }
 
     @Override
-    public boolean equals(Object o) {
-      if (o == this) {
-        return true;
+    public int hashCode() { // 计算哈希码
+      return Objects.hash(namespace, table, partitionKey, clusteringKey); // 使用所有字段计算哈希码
+    }
+
+    @Override
+    public boolean equals(Object o) { // 判断对象是否相等
+      if (o == this) { // 检查是否为同一对象
+        return true; // 同一对象则返回true
       }
-      if (!(o instanceof Key)) {
-        return false;
+      if (!(o instanceof Key)) { // 检查是否为Key类型
+        return false; // 不是Key类型则返回false
       }
-      Key another = (Key) o;
-      return this.namespace.equals(another.namespace)
-          && this.table.equals(another.table)
-          && this.partitionKey.equals(another.partitionKey)
-          && this.clusteringKey.equals(another.clusteringKey);
+      Key another = (Key) o; // 转换为Key类型
+      return this.namespace.equals(another.namespace) // 比较命名空间
+          && this.table.equals(another.table) // 比较表名
+          && this.partitionKey.equals(another.partitionKey) // 比较分区键
+          && this.clusteringKey.equals(another.clusteringKey); // 比较聚类键
     }
 
     @Override
-    public int compareTo(Key o) {
-      return ComparisonChain.start()
-          .compare(this.namespace, o.namespace)
-          .compare(this.table, o.table)
-          .compare(this.partitionKey, o.partitionKey)
-          .compare(
-              this.clusteringKey.orElse(null),
-              o.clusteringKey.orElse(null),
-              Comparator.nullsFirst(Comparator.naturalOrder()))
-          .result();
+    public int compareTo(Key o) { // 比较两个键的大小
+      return ComparisonChain.start() // 创建比较链
+          .compare(this.namespace, o.namespace) // 比较命名空间
+          .compare(this.table, o.table) // 比较表名
+          .compare(this.partitionKey, o.partitionKey) // 比较分区键
+          .compare( // 比较聚类键
+              this.clusteringKey.orElse(null), // 获取聚类键，如果不存在则为null
+              o.clusteringKey.orElse(null), // 获取另一个键的聚类键，如果不存在则为null
+              Comparator.nullsFirst(Comparator.naturalOrder())) // 使用null优先的自然顺序比较器
+          .result(); // 返回比较结果
     }
 
     @Override
-    public String toString() {
-      return MoreObjects.toStringHelper(this)
-          .add("namespace", namespace)
-          .add("table", table)
-          .add("partitionKey", partitionKey)
-          .add("clusteringKey", clusteringKey)
-          .toString();
+    public String toString() { // 转换为字符串表示
+      return MoreObjects.toStringHelper(this) // 创建字符串帮助器
+          .add("namespace", namespace) // 添加命名空间
+          .add("table", table) // 添加表名
+          .add("partitionKey", partitionKey) // 添加分区键
+          .add("clusteringKey", clusteringKey) // 添加聚类键
+          .toString(); // 生成字符串
     }
   }
 
   @VisibleForTesting
-  static class ScannerInfo {
-    public final Scan scan;
-    public final LinkedHashMap<Key, TransactionResult> results;
+  static class ScannerInfo { // Scanner信息类，用于存储未完全扫描的Scanner信息
+    public final Scan scan; // Scan操作
+    public final LinkedHashMap<Key, TransactionResult> results; // 扫描结果
 
-    public ScannerInfo(Scan scan, LinkedHashMap<Key, TransactionResult> results) {
-      this.scan = scan;
-      this.results = results;
+    public ScannerInfo(Scan scan, LinkedHashMap<Key, TransactionResult> results) { // 构造函数
+      this.scan = scan; // 设置Scan操作
+      this.results = results; // 设置扫描结果
     }
 
     @Override
-    public boolean equals(Object o) {
-      if (this == o) {
-        return true;
+    public boolean equals(Object o) { // 判断对象是否相等
+      if (this == o) { // 检查是否为同一对象
+        return true; // 同一对象则返回true
       }
-      if (!(o instanceof ScannerInfo)) {
-        return false;
+      if (!(o instanceof ScannerInfo)) { // 检查是否为ScannerInfo类型
+        return false; // 不是ScannerInfo类型则返回false
       }
-      ScannerInfo that = (ScannerInfo) o;
-      return Objects.equals(scan, that.scan) && Objects.equals(results, that.results);
+      ScannerInfo that = (ScannerInfo) o; // 转换为ScannerInfo类型
+      return Objects.equals(scan, that.scan) && Objects.equals(results, that.results); // 比较Scan操作和结果
     }
 
     @Override
-    public int hashCode() {
-      return Objects.hash(scan, results);
+    public int hashCode() { // 计算哈希码
+      return Objects.hash(scan, results); // 使用Scan操作和结果计算哈希码
     }
   }
 }

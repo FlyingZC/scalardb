@@ -77,12 +77,12 @@ import org.postgresql.util.PSQLState;
 import org.sqlite.SQLiteErrorCode;
 import org.sqlite.SQLiteException;
 
-public class JdbcAdminTest {
+public class JdbcAdminTest { // JdbcAdmin类的单元测试类，用于测试JDBC存储的管理员操作功能
 
-  private static final String METADATA_SCHEMA = "scalardb";
-  private static final String NAMESPACE = "namespace";
-  private static final String TABLE = "table";
-  private static final ImmutableMap<RdbEngine, RdbEngineStrategy> RDB_ENGINES =
+  private static final String METADATA_SCHEMA = "scalardb"; // 元数据schema名称常量，用于存储ScalarDB的元数据表
+  private static final String NAMESPACE = "namespace"; // 测试用的namespace名称常量
+  private static final String TABLE = "table"; // 测试用的table名称常量
+  private static final ImmutableMap<RdbEngine, RdbEngineStrategy> RDB_ENGINES = // 关系型数据库引擎映射表，支持MySQL、Oracle、PostgreSQL等8种数据库
       ImmutableMap.of(
           RdbEngine.MYSQL,
           new RdbEngineMysql(),
@@ -101,44 +101,44 @@ public class JdbcAdminTest {
           RdbEngine.DB2,
           new RdbEngineDb2());
 
-  @Mock private BasicDataSource dataSource;
-  @Mock private Connection connection;
-  @Mock private JdbcConfig config;
-  @Mock private TableMetadataService tableMetadataService;
-  @Mock private NamespaceMetadataService namespaceMetadataService;
-  @Mock private VirtualTableMetadataService virtualTableMetadataService;
+  @Mock private BasicDataSource dataSource; // Mockito注解，用于创建mock对象
+  @Mock private Connection connection; // Mockito注解，用于创建mock对象
+  @Mock private JdbcConfig config; // Mockito注解，用于创建mock对象
+  @Mock private TableMetadataService tableMetadataService; // Mockito注解，用于创建mock对象
+  @Mock private NamespaceMetadataService namespaceMetadataService; // Mockito注解，用于创建mock对象
+  @Mock private VirtualTableMetadataService virtualTableMetadataService; // Mockito注解，用于创建mock对象
 
-  @BeforeEach
-  public void setUp() throws Exception {
-    MockitoAnnotations.openMocks(this).close();
+  @BeforeEach // JUnit5注解，在每个测试方法执行前运行
+  public void setUp() throws Exception { // 测试初始化方法，初始化Mockito注解
+    MockitoAnnotations.openMocks(this).close(); // 初始化所有@Mock注解的字段
 
     // Arrange
-    when(config.getMetadataSchema()).thenReturn(METADATA_SCHEMA);
+    when(config.getMetadataSchema()).thenReturn(METADATA_SCHEMA); // 设置mock配置返回元数据schema名称
   }
 
-  private JdbcAdmin createJdbcAdminFor(RdbEngine rdbEngine) {
+  private JdbcAdmin createJdbcAdminFor(RdbEngine rdbEngine) { // 为指定的关系型数据库引擎创建JdbcAdmin实例
     // Arrange
-    RdbEngineStrategy st = RdbEngine.createRdbEngineStrategy(rdbEngine);
-    try (MockedStatic<RdbEngineFactory> mocked = mockStatic(RdbEngineFactory.class)) {
+    RdbEngineStrategy st = RdbEngine.createRdbEngineStrategy(rdbEngine); // 根据数据库引擎类型创建对应的策略对象
+    try (MockedStatic<RdbEngineFactory> mocked = mockStatic(RdbEngineFactory.class)) { // 模拟RdbEngineFactory类的静态方法
       mocked.when(() -> RdbEngineFactory.create(any(JdbcConfig.class))).thenReturn(st);
-      return new JdbcAdmin(dataSource, config, virtualTableMetadataService);
+      return new JdbcAdmin(dataSource, config, virtualTableMetadataService); // 创建JdbcAdmin实例并返回
     }
   }
 
-  private JdbcAdmin createJdbcAdminFor(RdbEngineStrategy rdbEngineStrategy) {
+  private JdbcAdmin createJdbcAdminFor(RdbEngineStrategy rdbEngineStrategy) { // 使用指定的关系型数据库策略创建JdbcAdmin实例
     // Arrange
-    try (MockedStatic<RdbEngineFactory> mocked = mockStatic(RdbEngineFactory.class)) {
+    try (MockedStatic<RdbEngineFactory> mocked = mockStatic(RdbEngineFactory.class)) { // 模拟RdbEngineFactory类的静态方法
       mocked
           .when(() -> RdbEngineFactory.create(any(JdbcConfig.class)))
           .thenReturn(rdbEngineStrategy);
-      return new JdbcAdmin(dataSource, config, virtualTableMetadataService);
+      return new JdbcAdmin(dataSource, config, virtualTableMetadataService); // 创建JdbcAdmin实例并返回
     }
   }
 
-  private JdbcAdmin createJdbcAdmin() {
+  private JdbcAdmin createJdbcAdmin() { // 创建默认的JdbcAdmin实例（使用MySQL引擎）
     // Arrange
-    RdbEngineStrategy st = RdbEngine.createRdbEngineStrategy(RdbEngine.MYSQL);
-    try (MockedStatic<RdbEngineFactory> mocked = mockStatic(RdbEngineFactory.class)) {
+    RdbEngineStrategy st = RdbEngine.createRdbEngineStrategy(RdbEngine.MYSQL); // 创建MySQL引擎策略
+    try (MockedStatic<RdbEngineFactory> mocked = mockStatic(RdbEngineFactory.class)) { // 模拟RdbEngineFactory类的静态方法
       mocked.when(() -> RdbEngineFactory.create(any(JdbcConfig.class))).thenReturn(st);
       return new JdbcAdmin(
           dataSource,
@@ -149,8 +149,8 @@ public class JdbcAdminTest {
     }
   }
 
-  private void mockUndefinedTableError(RdbEngine rdbEngine, SQLException sqlException) {
-    switch (rdbEngine) {
+  private void mockUndefinedTableError(RdbEngine rdbEngine, SQLException sqlException) { // 模拟表不存在的SQLException错误
+    switch (rdbEngine) { // 根据不同的数据库引擎类型设置不同的错误码
       case MYSQL:
       case MARIADB:
         when(sqlException.getErrorCode()).thenReturn(1049);
@@ -173,45 +173,45 @@ public class JdbcAdminTest {
         when(sqlException.getErrorCode()).thenReturn(-204);
         break;
       default:
-        throw new AssertionError("Unsupported rdbEngine " + rdbEngine);
+        throw new AssertionError("Unsupported rdbEngine " + rdbEngine); // 抛出断言错误表示不支持的数据库引擎
     }
   }
 
-  private ResultSet mockResultSet(SelectAllFromMetadataTableResultSetMocker.Row... rows)
+  private ResultSet mockResultSet(SelectAllFromMetadataTableResultSetMocker.Row... rows) // 创建模拟的ResultSet对象，用于从元数据表查询所有列
       throws SQLException {
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
     // Everytime the ResultSet.next() method will be called, the ResultSet.getXXX methods call be
     // mocked to return the current row data
-    doAnswer(new SelectAllFromMetadataTableResultSetMocker(Arrays.asList(rows)))
+    doAnswer(new SelectAllFromMetadataTableResultSetMocker(Arrays.asList(rows))) // 设置ResultSet.next()方法的行为，返回模拟的行数据
         .when(resultSet)
         .next();
-    return resultSet;
+    return resultSet; // 返回配置好的mock ResultSet
   }
 
-  private ResultSet mockResultSet(SelectFullTableNameFromMetadataTableResultSetMocker.Row... rows)
+  private ResultSet mockResultSet(SelectFullTableNameFromMetadataTableResultSetMocker.Row... rows) // 创建模拟的ResultSet对象，用于查询完整的表名
       throws SQLException {
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
     // Everytime the ResultSet.next() method will be called, the ResultSet.getXXX methods call be
     // mocked to return the current row data
     doAnswer(new SelectFullTableNameFromMetadataTableResultSetMocker(Arrays.asList(rows)))
         .when(resultSet)
         .next();
-    return resultSet;
+    return resultSet; // 返回配置好的mock ResultSet
   }
 
-  private ResultSet mockResultSet(SelectNamespaceNameFromNamespaceTableResultSetMocker.Row... rows)
+  private ResultSet mockResultSet(SelectNamespaceNameFromNamespaceTableResultSetMocker.Row... rows) // 创建模拟的ResultSet对象，用于查询命名空间名称
       throws SQLException {
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
     // Everytime the ResultSet.next() method will be called, the ResultSet.getXXX methods call be
     // mocked to return the current row data
     doAnswer(new SelectNamespaceNameFromNamespaceTableResultSetMocker(Arrays.asList(rows)))
         .when(resultSet)
         .next();
-    return resultSet;
+    return resultSet; // 返回配置好的mock ResultSet
   }
 
-  @Test
-  public void getTableMetadata_forMysql_ShouldReturnTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_forMysql_ShouldReturnTableMetadata() // 测试MySQL数据库获取表元数据的功能
       throws SQLException, ExecutionException {
     getTableMetadata_forX_ShouldReturnTableMetadata(
         RdbEngine.MYSQL,
@@ -220,8 +220,8 @@ public class JdbcAdminTest {
             + "`.`metadata` WHERE `full_table_name`=? ORDER BY `ordinal_position` ASC");
   }
 
-  @Test
-  public void getTableMetadata_forPostgresql_ShouldReturnTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_forPostgresql_ShouldReturnTableMetadata() // 测试PostgreSQL数据库获取表元数据的功能
       throws SQLException, ExecutionException {
     getTableMetadata_forX_ShouldReturnTableMetadata(
         RdbEngine.POSTGRESQL,
@@ -230,8 +230,8 @@ public class JdbcAdminTest {
             + "\".\"metadata\" WHERE \"full_table_name\"=? ORDER BY \"ordinal_position\" ASC");
   }
 
-  @Test
-  public void getTableMetadata_forSqlServer_ShouldReturnTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_forSqlServer_ShouldReturnTableMetadata() // 测试SQL Server数据库获取表元数据的功能
       throws SQLException, ExecutionException {
     getTableMetadata_forX_ShouldReturnTableMetadata(
         RdbEngine.SQL_SERVER,
@@ -240,8 +240,8 @@ public class JdbcAdminTest {
             + "].[metadata] WHERE [full_table_name]=? ORDER BY [ordinal_position] ASC");
   }
 
-  @Test
-  public void getTableMetadata_forOracle_ShouldReturnTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_forOracle_ShouldReturnTableMetadata() // 测试Oracle数据库获取表元数据的功能
       throws SQLException, ExecutionException {
     getTableMetadata_forX_ShouldReturnTableMetadata(
         RdbEngine.ORACLE,
@@ -250,8 +250,8 @@ public class JdbcAdminTest {
             + "\".\"metadata\" WHERE \"full_table_name\"=? ORDER BY \"ordinal_position\" ASC");
   }
 
-  @Test
-  public void getTableMetadata_forSqlite_ShouldReturnTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_forSqlite_ShouldReturnTableMetadata() // 测试SQLite数据库获取表元数据的功能
       throws SQLException, ExecutionException {
     getTableMetadata_forX_ShouldReturnTableMetadata(
         RdbEngine.SQLITE,
@@ -260,8 +260,8 @@ public class JdbcAdminTest {
             + "$metadata\" WHERE \"full_table_name\"=? ORDER BY \"ordinal_position\" ASC");
   }
 
-  @Test
-  public void getTableMetadata_forDb2_ShouldReturnTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_forDb2_ShouldReturnTableMetadata() // 测试DB2数据库获取表元数据的功能
       throws SQLException, ExecutionException {
     getTableMetadata_forX_ShouldReturnTableMetadata(
         RdbEngine.DB2,
@@ -270,46 +270,46 @@ public class JdbcAdminTest {
             + "\".\"metadata\" WHERE \"full_table_name\"=? ORDER BY \"ordinal_position\" ASC");
   }
 
-  private void getTableMetadata_forX_ShouldReturnTableMetadata(
-      RdbEngine rdbEngine, String expectedSelectStatements)
+  private void getTableMetadata_forX_ShouldReturnTableMetadata( // 通用测试方法：测试获取表元数据功能
+      RdbEngine rdbEngine, String expectedSelectStatements) // 参数：数据库引擎类型和期望的SQL查询语句
       throws ExecutionException, SQLException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c3", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c1", DataType.TEXT.toString(), "CLUSTERING", Order.DESC.toString(), false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c4", DataType.BLOB.toString(), "CLUSTERING", Order.ASC.toString(), true),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c2", DataType.BIGINT.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c5", DataType.INT.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c6", DataType.DOUBLE.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c7", DataType.FLOAT.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c8", DataType.DATE.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c9", DataType.TIME.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c10", DataType.TIMESTAMP.toString(), null, null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c11", DataType.TIMESTAMPTZ.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
     when(dataSource.getConnection()).thenReturn(connection);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
-    TableMetadata actualMetadata = admin.getTableMetadata(namespace, table);
+    TableMetadata actualMetadata = admin.getTableMetadata(namespace, table); // 调用待测试的方法获取表元数据
 
     // Assert
     TableMetadata expectedMetadata =
@@ -329,64 +329,64 @@ public class JdbcAdminTest {
             .addColumn("c10", DataType.TIMESTAMP)
             .addColumn("c11", DataType.TIMESTAMPTZ)
             .addSecondaryIndex("c4")
-            .build();
-    assertThat(actualMetadata).isEqualTo(expectedMetadata);
-    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) {
-      verify(connection, never()).setReadOnly(anyBoolean());
+            .build(); // 构建对象
+    assertThat(actualMetadata).isEqualTo(expectedMetadata); // 验证实际返回的元数据与期望值一致
+    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) { // MySQL和SQLite不需要设置只读模式
+      verify(connection, never()).setReadOnly(anyBoolean()); // 验证从未调用setReadOnly方法
     } else {
-      verify(connection).setReadOnly(true);
+      verify(connection).setReadOnly(true); // 验证调用了setReadOnly(true)方法
     }
-    verify(connection).prepareStatement(expectedSelectStatements);
+    verify(connection).prepareStatement(expectedSelectStatements); // 验证执行了期望的SQL语句
   }
 
-  @Test
-  public void getTableMetadata_MetadataSchemaNotExistsForX_ShouldReturnNull()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_MetadataSchemaNotExistsForX_ShouldReturnNull() // 测试当元数据schema不存在时返回null
       throws SQLException, ExecutionException {
-    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) {
-      getTableMetadata_MetadataTableNotExistsForX_ShouldReturnNull(rdbEngine);
+    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) { // 遍历所有支持的数据库引擎
+      getTableMetadata_MetadataTableNotExistsForX_ShouldReturnNull(rdbEngine); // 对每个数据库引擎执行测试
     }
   }
 
-  private void getTableMetadata_MetadataTableNotExistsForX_ShouldReturnNull(RdbEngine rdbEngine)
+  private void getTableMetadata_MetadataTableNotExistsForX_ShouldReturnNull(RdbEngine rdbEngine) // 测试元数据表不存在时返回null
       throws SQLException, ExecutionException {
     // Arrange
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    Connection connection = mock(Connection.class);
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    Connection connection = mock(Connection.class); // 创建Connection的mock对象
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
 
     when(dataSource.getConnection()).thenReturn(connection);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
-    SQLException sqlException = mock(SQLException.class);
-    mockUndefinedTableError(rdbEngine, sqlException);
-    when(selectStatement.executeQuery()).thenThrow(sqlException);
+    SQLException sqlException = mock(SQLException.class); // 创建SQLException的mock对象
+    mockUndefinedTableError(rdbEngine, sqlException); // 设置模拟的表不存在错误
+    when(selectStatement.executeQuery()).thenThrow(sqlException); // 抛出表不存在异常
 
     // Act
-    TableMetadata actual = admin.getTableMetadata("my_ns", "my_tbl");
+    TableMetadata actual = admin.getTableMetadata("my_ns", "my_tbl"); // 调用待测试的方法
 
     // Assert
-    assertThat(actual).isNull();
+    assertThat(actual).isNull(); // 验证返回值为null
   }
 
-  @Test
-  public void getTableMetadata_VirtualTableExists_ShouldReturnMergedTableMetadata()
+  @Test // JUnit5测试方法注解
+  public void getTableMetadata_VirtualTableExists_ShouldReturnMergedTableMetadata() // 测试当虚拟表存在时返回合并后的表元数据
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
     // Mock tableMetadataService to return null (not a regular table)
-    when(tableMetadataService.getTableMetadata(any(Connection.class), eq(namespace), eq(table)))
+    when(tableMetadataService.getTableMetadata(any(Connection.class), eq(namespace), eq(table))) // 设置tableMetadataService返回null（表示不是普通表）
         .thenReturn(null);
 
     // Mock virtualTableMetadataService to return virtual table info
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getNamespaceName()).thenReturn(namespace);
     when(virtualTableInfo.getTableName()).thenReturn(table);
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
@@ -416,7 +416,7 @@ public class JdbcAdminTest {
             .addSecondaryIndex("ck1")
             .addSecondaryIndex("col1")
             .addSecondaryIndex("col2")
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
@@ -433,7 +433,7 @@ public class JdbcAdminTest {
             .addColumn("col6", DataType.TIMESTAMP)
             .addSecondaryIndex("ck2")
             .addSecondaryIndex("col4")
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(
             any(Connection.class), eq(leftSourceNamespace), eq(leftSourceTable)))
@@ -445,33 +445,33 @@ public class JdbcAdminTest {
     JdbcAdmin admin = createJdbcAdmin();
 
     // Act
-    TableMetadata result = admin.getTableMetadata(namespace, table);
+    TableMetadata result = admin.getTableMetadata(namespace, table); // 调用待测试的方法获取合并后的元数据
 
     // Assert
-    assertThat(result).isNotNull();
-    assertThat(result.getPartitionKeyNames()).containsExactly("pk1", "pk2");
-    assertThat(result.getClusteringKeyNames()).containsExactly("ck1", "ck2");
-    assertThat(result.getClusteringOrder("ck1")).isEqualTo(Order.ASC);
-    assertThat(result.getClusteringOrder("ck2")).isEqualTo(Order.DESC);
+    assertThat(result).isNotNull(); // 验证结果不为null
+    assertThat(result.getPartitionKeyNames()).containsExactly("pk1", "pk2"); // 验证分区键名称
+    assertThat(result.getClusteringKeyNames()).containsExactly("ck1", "ck2"); // 验证聚类键名称
+    assertThat(result.getClusteringOrder("ck1")).isEqualTo(Order.ASC); // 验证ck1的排序顺序
+    assertThat(result.getClusteringOrder("ck2")).isEqualTo(Order.DESC); // 验证ck2的排序顺序
     assertThat(result.getColumnNames())
         .containsExactlyInAnyOrder(
             "pk1", "pk2", "ck1", "ck2", "col1", "col2", "col3", "col4", "col5", "col6");
-    assertThat(result.getColumnDataType("pk1")).isEqualTo(DataType.INT);
-    assertThat(result.getColumnDataType("pk2")).isEqualTo(DataType.TEXT);
-    assertThat(result.getColumnDataType("ck1")).isEqualTo(DataType.BIGINT);
-    assertThat(result.getColumnDataType("ck2")).isEqualTo(DataType.TEXT);
-    assertThat(result.getColumnDataType("col1")).isEqualTo(DataType.BOOLEAN);
-    assertThat(result.getColumnDataType("col2")).isEqualTo(DataType.DOUBLE);
-    assertThat(result.getColumnDataType("col3")).isEqualTo(DataType.BLOB);
-    assertThat(result.getColumnDataType("col4")).isEqualTo(DataType.FLOAT);
-    assertThat(result.getColumnDataType("col5")).isEqualTo(DataType.DATE);
-    assertThat(result.getColumnDataType("col6")).isEqualTo(DataType.TIMESTAMP);
+    assertThat(result.getColumnDataType("pk1")).isEqualTo(DataType.INT); // 验证pk1列的数据类型
+    assertThat(result.getColumnDataType("pk2")).isEqualTo(DataType.TEXT); // 验证pk2列的数据类型
+    assertThat(result.getColumnDataType("ck1")).isEqualTo(DataType.BIGINT); // 验证ck1列的数据类型
+    assertThat(result.getColumnDataType("ck2")).isEqualTo(DataType.TEXT); // 验证ck2列的数据类型
+    assertThat(result.getColumnDataType("col1")).isEqualTo(DataType.BOOLEAN); // 验证col1列的数据类型
+    assertThat(result.getColumnDataType("col2")).isEqualTo(DataType.DOUBLE); // 验证col2列的数据类型
+    assertThat(result.getColumnDataType("col3")).isEqualTo(DataType.BLOB); // 验证col3列的数据类型
+    assertThat(result.getColumnDataType("col4")).isEqualTo(DataType.FLOAT); // 验证col4列的数据类型
+    assertThat(result.getColumnDataType("col5")).isEqualTo(DataType.DATE); // 验证col5列的数据类型
+    assertThat(result.getColumnDataType("col6")).isEqualTo(DataType.TIMESTAMP); // 验证col6列的数据类型
     assertThat(result.getSecondaryIndexNames())
         .containsExactlyInAnyOrder("ck1", "ck2", "col1", "col2", "col4");
   }
 
-  @Test
-  public void createNamespace_forMysql_shouldExecuteCreateNamespaceStatement()
+  @Test // JUnit5测试方法注解
+  public void createNamespace_forMysql_shouldExecuteCreateNamespaceStatement() // 测试MySQL数据库创建命名空间的功能
       throws ExecutionException, SQLException {
     createNamespace_forX_shouldExecuteCreateNamespaceStatement(
         RdbEngine.MYSQL,
@@ -484,8 +484,8 @@ public class JdbcAdminTest {
         "INSERT INTO `" + METADATA_SCHEMA + "`.`namespaces` VALUES (?)");
   }
 
-  @Test
-  public void createNamespace_forPostgresql_shouldExecuteCreateNamespaceStatement()
+  @Test // JUnit5测试方法注解
+  public void createNamespace_forPostgresql_shouldExecuteCreateNamespaceStatement() // 测试PostgreSQL数据库创建命名空间的功能
       throws ExecutionException, SQLException {
     createNamespace_forX_shouldExecuteCreateNamespaceStatement(
         RdbEngine.POSTGRESQL,
@@ -498,8 +498,8 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
-  public void createNamespace_forSqlServer_shouldExecuteCreateNamespaceStatement()
+  @Test // JUnit5测试方法注解
+  public void createNamespace_forSqlServer_shouldExecuteCreateNamespaceStatement() // 测试SQL Server数据库创建命名空间的功能
       throws ExecutionException, SQLException {
     createNamespace_forX_shouldExecuteCreateNamespaceStatement(
         RdbEngine.SQL_SERVER,
@@ -512,8 +512,8 @@ public class JdbcAdminTest {
         "INSERT INTO [" + METADATA_SCHEMA + "].[namespaces] VALUES (?)");
   }
 
-  @Test
-  public void createNamespace_forOracle_shouldExecuteCreateNamespaceStatement()
+  @Test // JUnit5测试方法注解
+  public void createNamespace_forOracle_shouldExecuteCreateNamespaceStatement() // 测试Oracle数据库创建命名空间的功能
       throws ExecutionException, SQLException {
     createNamespace_forX_shouldExecuteCreateNamespaceStatement(
         RdbEngine.ORACLE,
@@ -530,8 +530,8 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
-  public void createNamespace_forSqlite_shouldExecuteCreateNamespaceStatement()
+  @Test // JUnit5测试方法注解
+  public void createNamespace_forSqlite_shouldExecuteCreateNamespaceStatement() // 测试SQLite数据库创建命名空间的功能
       throws SQLException, ExecutionException {
     createNamespace_forX_shouldExecuteCreateNamespaceStatement(
         RdbEngine.SQLITE,
@@ -544,8 +544,8 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "$namespaces\" VALUES (?)");
   }
 
-  @Test
-  public void createNamespace_forDb2_shouldExecuteCreateNamespaceStatement()
+  @Test // JUnit5测试方法注解
+  public void createNamespace_forDb2_shouldExecuteCreateNamespaceStatement() // 测试DB2数据库创建命名空间的功能
       throws ExecutionException, SQLException {
     createNamespace_forX_shouldExecuteCreateNamespaceStatement(
         RdbEngine.DB2,
@@ -558,7 +558,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  private void createNamespace_forX_shouldExecuteCreateNamespaceStatement(
+  private void createNamespace_forX_shouldExecuteCreateNamespaceStatement( // 通用测试方法：测试创建命名空间功能
       RdbEngine rdbEngine,
       List<String> createSchemaSqls,
       List<String> createMetadataSchemaSqls,
@@ -567,66 +567,66 @@ public class JdbcAdminTest {
       String insertNamespaceSql)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    String namespace = "my_ns"; // 测试用的命名空间名称
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    List<Statement> mockedCreateSchemaStatements = new ArrayList<>();
-    for (int i = 0; i < createSchemaSqls.size(); i++) {
-      mockedCreateSchemaStatements.add(mock(Statement.class));
+    List<Statement> mockedCreateSchemaStatements = new ArrayList<>(); // 创建模拟的Statement列表用于创建schema
+    for (int i = 0; i < createSchemaSqls.size(); i++) { // 遍历创建schema的SQL语句
+      mockedCreateSchemaStatements.add(mock(Statement.class)); // 为每个SQL语句创建mock的Statement
     }
 
-    Statement mockedNamespacesTableExistsStatement = mock(Statement.class);
-    SQLException sqlException = mock(SQLException.class);
-    mockUndefinedTableError(rdbEngine, sqlException);
-    when(mockedNamespacesTableExistsStatement.execute(namespacesTableExistsSql))
-        .thenThrow(sqlException);
+    Statement mockedNamespacesTableExistsStatement = mock(Statement.class); // 创建mock的Statement用于检查命名空间表是否存在
+    SQLException sqlException = mock(SQLException.class); // 创建SQLException的mock对象
+    mockUndefinedTableError(rdbEngine, sqlException); // 设置模拟的表不存在错误
+    when(mockedNamespacesTableExistsStatement.execute(namespacesTableExistsSql)) // 设置execute方法抛出SQLException
+        .thenThrow(sqlException); // 抛出表不存在异常
 
-    List<Statement> mockedCreateMetadataSchemaStatements = new ArrayList<>();
+    List<Statement> mockedCreateMetadataSchemaStatements = new ArrayList<>(); // 创建模拟的Statement列表用于创建元数据schema
     for (int i = 0; i < createMetadataSchemaSqls.size(); i++) {
       mockedCreateMetadataSchemaStatements.add(mock(Statement.class));
     }
 
-    Statement mockedCreateNamespacesTableStatement = mock(Statement.class);
+    Statement mockedCreateNamespacesTableStatement = mock(Statement.class); // 创建mock的Statement用于创建命名空间表
 
     List<Statement> statementsMock =
         ImmutableList.<Statement>builder()
-            .addAll(mockedCreateSchemaStatements)
-            .addAll(mockedCreateMetadataSchemaStatements)
-            .add(mockedNamespacesTableExistsStatement)
-            .add(mockedCreateNamespacesTableStatement)
-            .build();
-    when(connection.createStatement())
+            .addAll(mockedCreateSchemaStatements) // 添加创建schema的Statement
+            .addAll(mockedCreateMetadataSchemaStatements) // 添加创建元数据schema的Statement
+            .add(mockedNamespacesTableExistsStatement) // 添加检查命名空间表存在的Statement
+            .add(mockedCreateNamespacesTableStatement) // 添加创建命名空间表的Statement
+            .build(); // 构建对象
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             statementsMock.get(0),
             statementsMock.subList(1, statementsMock.size()).toArray(new Statement[0]));
 
-    PreparedStatement mockedInsertNamespaceStatement1 = mock(PreparedStatement.class);
-    PreparedStatement mockedInsertNamespaceStatement2 = mock(PreparedStatement.class);
-    when(connection.prepareStatement(insertNamespaceSql))
-        .thenReturn(mockedInsertNamespaceStatement1, mockedInsertNamespaceStatement2);
+    PreparedStatement mockedInsertNamespaceStatement1 = mock(PreparedStatement.class); // 创建mock的PreparedStatement用于插入元数据schema
+    PreparedStatement mockedInsertNamespaceStatement2 = mock(PreparedStatement.class); // 创建mock的PreparedStatement用于插入命名空间
+    when(connection.prepareStatement(insertNamespaceSql)) // 设置prepareStatement返回模拟的PreparedStatement
+        .thenReturn(mockedInsertNamespaceStatement1, mockedInsertNamespaceStatement2); // 依次返回两个PreparedStatement
 
     when(dataSource.getConnection()).thenReturn(connection);
 
     // Act
-    admin.createNamespace(namespace);
+    admin.createNamespace(namespace); // 调用待测试的方法创建命名空间
 
     // Assert
-    for (int i = 0; i < createSchemaSqls.size(); i++) {
-      verify(mockedCreateSchemaStatements.get(i)).execute(createSchemaSqls.get(i));
+    for (int i = 0; i < createSchemaSqls.size(); i++) { // 遍历创建schema的SQL语句
+      verify(mockedCreateSchemaStatements.get(i)).execute(createSchemaSqls.get(i)); // 验证执行了对应的SQL语句
     }
     for (int i = 0; i < createMetadataSchemaSqls.size(); i++) {
-      verify(mockedCreateMetadataSchemaStatements.get(i)).execute(createMetadataSchemaSqls.get(i));
+      verify(mockedCreateMetadataSchemaStatements.get(i)).execute(createMetadataSchemaSqls.get(i)); // 验证执行了对应的SQL语句
     }
-    verify(mockedNamespacesTableExistsStatement).execute(namespacesTableExistsSql);
-    verify(mockedCreateNamespacesTableStatement).execute(createNamespacesTableSql);
-    verify(mockedInsertNamespaceStatement1).setString(1, METADATA_SCHEMA);
-    verify(mockedInsertNamespaceStatement2).setString(1, namespace);
-    verify(mockedInsertNamespaceStatement1).execute();
-    verify(mockedInsertNamespaceStatement2).execute();
+    verify(mockedNamespacesTableExistsStatement).execute(namespacesTableExistsSql); // 验证执行了检查命名空间表存在的SQL
+    verify(mockedCreateNamespacesTableStatement).execute(createNamespacesTableSql); // 验证执行了创建命名空间表的SQL
+    verify(mockedInsertNamespaceStatement1).setString(1, METADATA_SCHEMA); // 验证设置了元数据schema名称
+    verify(mockedInsertNamespaceStatement2).setString(1, namespace); // 验证设置了命名空间名称
+    verify(mockedInsertNamespaceStatement1).execute(); // 验证执行了插入元数据schema的SQL
+    verify(mockedInsertNamespaceStatement2).execute(); // 验证执行了插入命名空间的SQL
   }
 
-  @Test
-  public void createNamespace_ForSqlite_withInvalidNamespaceName_ShouldThrowExecutionException() {
+  @Test // JUnit5测试方法注解
+  public void createNamespace_ForSqlite_withInvalidNamespaceName_ShouldThrowExecutionException() { // 测试SQLite数据库使用无效命名空间名称时抛出异常
     // Arrange
     String namespace = "my$ns"; // contains namespace separator
 
@@ -634,17 +634,17 @@ public class JdbcAdminTest {
 
     // Act
     // Assert
-    assertThatThrownBy(() -> admin.createNamespace(namespace))
-        .isInstanceOf(IllegalArgumentException.class);
+    assertThatThrownBy(() -> admin.createNamespace(namespace)) // 调用待测试的方法创建命名空间
+        .isInstanceOf(IllegalArgumentException.class); // 验证异常类型
   }
 
-  @Test
-  public void createTableInternal_ForSqlite_withInvalidTableName_ShouldThrowExecutionException() {
+  @Test // JUnit5测试方法注解
+  public void createTableInternal_ForSqlite_withInvalidTableName_ShouldThrowExecutionException() { // 测试SQLite数据库使用无效表名时抛出异常
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo$table"; // contains namespace separator
     TableMetadata metadata =
-        TableMetadata.newBuilder().addPartitionKey("c1").addColumn("c1", DataType.TEXT).build();
+        TableMetadata.newBuilder().addPartitionKey("c1").addColumn("c1", DataType.TEXT).build(); // 构建对象
 
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.SQLITE);
 
@@ -654,10 +654,10 @@ public class JdbcAdminTest {
             () ->
                 admin.createTableInternal(
                     mock(Connection.class), namespace, table, metadata, false))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class); // 验证异常类型
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_ForMysql_ShouldCreateTableAndIndexes() throws SQLException {
     createTableInternal_ForX_CreateTableAndIndexes(
         RdbEngine.MYSQL,
@@ -666,7 +666,7 @@ public class JdbcAdminTest {
         "CREATE INDEX `index_my_ns_foo_table_c1` ON `my_ns`.`foo_table` (`c1`)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createTableInternal_ForMysqlWithModifiedKeyColumnSize_ShouldCreateTableAndIndexesWithModifiedKeyColumnSize()
           throws SQLException {
@@ -678,7 +678,7 @@ public class JdbcAdminTest {
         "CREATE INDEX `index_my_ns_foo_table_c1` ON `my_ns`.`foo_table` (`c1`)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_ForPostgresql_ShouldCreateTableAndIndexes() throws SQLException {
     createTableInternal_ForX_CreateTableAndIndexes(
         RdbEngine.POSTGRESQL,
@@ -688,7 +688,7 @@ public class JdbcAdminTest {
         "CREATE INDEX \"index_my_ns_foo_table_c1\" ON \"my_ns\".\"foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_ForSqlServer_ShouldCreateTableAndIndexes() throws SQLException {
     createTableInternal_ForX_CreateTableAndIndexes(
         RdbEngine.SQL_SERVER,
@@ -697,7 +697,7 @@ public class JdbcAdminTest {
         "CREATE INDEX [index_my_ns_foo_table_c1] ON [my_ns].[foo_table] ([c1])");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_ForOracle_ShouldCreateTableAndIndexes() throws SQLException {
     createTableInternal_ForX_CreateTableAndIndexes(
         RdbEngine.ORACLE,
@@ -708,7 +708,7 @@ public class JdbcAdminTest {
         "CREATE INDEX \"my_ns\".\"index_my_ns_foo_table_c1\" ON \"my_ns\".\"foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createTableInternal_ForOracleWithModifiedKeyColumnSize_ShouldCreateTableAndIndexesWithModifiedKeyColumnSize()
           throws SQLException {
@@ -722,7 +722,7 @@ public class JdbcAdminTest {
         "CREATE INDEX \"my_ns\".\"index_my_ns_foo_table_c1\" ON \"my_ns\".\"foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_ForSqlite_ShouldCreateTableAndIndexes() throws SQLException {
     createTableInternal_ForX_CreateTableAndIndexes(
         RdbEngine.SQLITE,
@@ -731,7 +731,7 @@ public class JdbcAdminTest {
         "CREATE INDEX \"index_my_ns_foo_table_c1\" ON \"my_ns$foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_ForDb2_ShouldCreateTableAndIndexes() throws SQLException {
     when(config.getDb2VariableKeyColumnSize()).thenReturn(64);
     createTableInternal_ForX_CreateTableAndIndexes(
@@ -742,7 +742,7 @@ public class JdbcAdminTest {
         "CREATE INDEX \"my_ns\".\"index_my_ns_foo_table_c1\" ON \"my_ns\".\"foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createTableInternal_ForDb2WithModifiedKeyColumnSize_ShouldCreateTableAndIndexesWithModifiedKeyColumnSize()
           throws SQLException {
@@ -756,14 +756,14 @@ public class JdbcAdminTest {
 
   private void createTableInternal_ForX_CreateTableAndIndexes(
       RdbEngine rdbEngine, String... expectedSqlStatements) throws SQLException {
-    RdbEngineStrategy rdbEngineStrategy = RdbEngine.createRdbEngineStrategy(rdbEngine);
+    RdbEngineStrategy rdbEngineStrategy = RdbEngine.createRdbEngineStrategy(rdbEngine); // 根据数据库引擎类型创建对应的策略对象
     createTableInternal_ForX_CreateTableAndIndexes(rdbEngineStrategy, expectedSqlStatements);
   }
 
   private void createTableInternal_ForX_CreateTableAndIndexes(
       RdbEngineStrategy rdbEngineStrategy, String... expectedSqlStatements) throws SQLException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
@@ -783,13 +783,13 @@ public class JdbcAdminTest {
             .addColumn("c11", DataType.TIMESTAMPTZ)
             .addSecondaryIndex("c1")
             .addSecondaryIndex("c5")
-            .build();
+            .build(); // 构建对象
 
     List<Statement> mockedStatements = new ArrayList<>();
     for (int i = 0; i < expectedSqlStatements.length; i++) {
       mockedStatements.add(mock(Statement.class));
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
@@ -806,7 +806,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_IfNotExistsForMysql_ShouldCreateTableAndIndexesIfNotExists()
       throws SQLException {
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
@@ -816,7 +816,7 @@ public class JdbcAdminTest {
         "CREATE INDEX `index_my_ns_foo_table_c1` ON `my_ns`.`foo_table` (`c1`)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_IfNotExistsForPostgresql_ShouldCreateTableAndIndexesIfNotExists()
       throws SQLException {
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
@@ -827,7 +827,7 @@ public class JdbcAdminTest {
         "CREATE INDEX IF NOT EXISTS \"index_my_ns_foo_table_c1\" ON \"my_ns\".\"foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_IfNotExistsForSqlServer_ShouldCreateTableAndIndexesIfNotExists()
       throws SQLException {
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
@@ -837,7 +837,7 @@ public class JdbcAdminTest {
         "CREATE INDEX [index_my_ns_foo_table_c1] ON [my_ns].[foo_table] ([c1])");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_IfNotExistsForOracle_ShouldCreateTableAndIndexesIfNotExists()
       throws SQLException {
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
@@ -849,7 +849,7 @@ public class JdbcAdminTest {
         "CREATE INDEX \"my_ns\".\"index_my_ns_foo_table_c1\" ON \"my_ns\".\"foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_IfNotExistsForSqlite_ShouldCreateTableAndIndexesIfNotExists()
       throws SQLException {
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
@@ -859,7 +859,7 @@ public class JdbcAdminTest {
         "CREATE INDEX IF NOT EXISTS \"index_my_ns_foo_table_c1\" ON \"my_ns$foo_table\" (\"c1\")");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createTableInternal_IfNotExistsForDb2_ShouldCreateTableAndIndexesIfNotExists()
       throws SQLException {
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
@@ -872,7 +872,7 @@ public class JdbcAdminTest {
 
   private void createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
       RdbEngine rdbEngine, String... expectedSqlStatements) throws SQLException {
-    RdbEngineStrategy strategy = RdbEngine.createRdbEngineStrategy(rdbEngine);
+    RdbEngineStrategy strategy = RdbEngine.createRdbEngineStrategy(rdbEngine); // 根据数据库引擎类型创建对应的策略对象
     createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
         strategy, expectedSqlStatements);
   }
@@ -880,7 +880,7 @@ public class JdbcAdminTest {
   private void createTableInternal_IfNotExistsForX_createTableAndIndexesIfNotExists(
       RdbEngineStrategy rdbEngineStrategy, String... expectedSqlStatements) throws SQLException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
@@ -900,13 +900,13 @@ public class JdbcAdminTest {
             .addColumn("c11", DataType.TIMESTAMPTZ)
             .addSecondaryIndex("c1")
             .addSecondaryIndex("c5")
-            .build();
+            .build(); // 构建对象
 
     List<Statement> mockedStatements = new ArrayList<>();
     for (int i = 0; i < expectedSqlStatements.length; i++) {
       mockedStatements.add(mock(Statement.class));
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
@@ -923,7 +923,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_OverwriteMetadataForMysql_ShouldWorkProperly() throws Exception {
     addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
         RdbEngine.MYSQL,
@@ -938,7 +938,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_OverwriteMetadataForPostgresql_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
@@ -954,7 +954,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_OverwriteMetadataForSqlServer_ShouldWorkProperly() throws Exception {
     addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
         RdbEngine.SQL_SERVER,
@@ -969,7 +969,7 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_OverwriteMetadataForOracle_ShouldWorkProperly() throws Exception {
     addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
         RdbEngine.ORACLE,
@@ -984,7 +984,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_OverwriteMetadataForSqlite_ShouldWorkProperly() throws Exception {
     addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
         RdbEngine.SQLITE,
@@ -999,7 +999,7 @@ public class JdbcAdminTest {
             + "$metadata\" VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,FALSE,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_OverwriteMetadataForDb2_ShouldWorkProperly() throws Exception {
     addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
         RdbEngine.DB2,
@@ -1017,26 +1017,26 @@ public class JdbcAdminTest {
   private void addTableMetadata_overwriteMetadataForX_ShouldWorkProperly(
       RdbEngine rdbEngine, String... expectedSqlStatements) throws Exception {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
             .addPartitionKey("c1")
             .addColumn("c1", DataType.TEXT)
             .addColumn("c2", DataType.BIGINT)
-            .build();
+            .build(); // 构建对象
 
     List<Statement> mockedStatements = new ArrayList<>();
     for (int i = 0; i < expectedSqlStatements.length; i++) {
       mockedStatements.add(mock(Statement.class));
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
     when(dataSource.getConnection()).thenReturn(connection);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.addTableMetadata(connection, namespace, table, metadata, false, true);
@@ -1047,7 +1047,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndOverwriteMetadataForMysql_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
@@ -1074,7 +1074,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndOverwriteMetadataForPostgresql_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
@@ -1101,7 +1101,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndOverwriteMetadataForSqlServer_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
@@ -1128,7 +1128,7 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndOverwriteMetadataForOracle_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
@@ -1147,7 +1147,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndOverwriteMetadataForSqlite_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
@@ -1174,7 +1174,7 @@ public class JdbcAdminTest {
             + "$metadata\" VALUES ('my_ns.foo_table','c2','BIGINT',NULL,NULL,FALSE,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndOverwriteMetadataForDb2_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
@@ -1205,26 +1205,26 @@ public class JdbcAdminTest {
       addTableMetadata_createMetadataTableIfNotExistsForXAndOverwriteMetadata_ShouldWorkProperly(
           RdbEngine rdbEngine, String... expectedSqlStatements) throws Exception {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
             .addPartitionKey("c1")
             .addColumn("c1", DataType.TEXT)
             .addColumn("c2", DataType.BIGINT)
-            .build();
+            .build(); // 构建对象
 
     List<Statement> mockedStatements = new ArrayList<>();
     for (int i = 0; i < expectedSqlStatements.length; i++) {
       mockedStatements.add(mock(Statement.class));
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
     when(dataSource.getConnection()).thenReturn(connection);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.addTableMetadata(connection, namespace, table, metadata, true, true);
@@ -1235,7 +1235,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndDoNotOverwriteMetadataForMysql_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForX_ShouldWorkProperly(
@@ -1278,7 +1278,7 @@ public class JdbcAdminTest {
         "INSERT INTO `scalardb`.`metadata` VALUES ('my_ns.foo_table','c11','TIMESTAMPTZ',NULL,NULL,false,11)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       addTableMetadata_ifNotExistsAndDoNotOverwriteMetadataForPostgresql_ShouldWorkProperly()
           throws Exception {
@@ -1322,7 +1322,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"scalardb\".\"metadata\" VALUES ('my_ns.foo_table','c11','TIMESTAMPTZ',NULL,NULL,false,11)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndDoNotOverwriteMetadataForSqlServer_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForX_ShouldWorkProperly(
@@ -1365,7 +1365,7 @@ public class JdbcAdminTest {
         "INSERT INTO [scalardb].[metadata] VALUES ('my_ns.foo_table','c11','TIMESTAMPTZ',NULL,NULL,0,11)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndDoNotOverwriteMetadataForOracle_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForX_ShouldWorkProperly(
@@ -1400,7 +1400,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"scalardb\".\"metadata\" VALUES ('my_ns.foo_table','c11','TIMESTAMPTZ',NULL,NULL,0,11)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndDoNotOverwriteMetadataForSqlite_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForX_ShouldWorkProperly(
@@ -1443,7 +1443,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"scalardb$metadata\" VALUES ('my_ns.foo_table','c11','TIMESTAMPTZ',NULL,NULL,FALSE,11)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addTableMetadata_ifNotExistsAndDoNotOverwriteMetadataForDb2_ShouldWorkProperly()
       throws Exception {
     addTableMetadata_createMetadataTableIfNotExistsForX_ShouldWorkProperly(
@@ -1489,7 +1489,7 @@ public class JdbcAdminTest {
   private void addTableMetadata_createMetadataTableIfNotExistsForX_ShouldWorkProperly(
       RdbEngine rdbEngine, String... expectedSqlStatements) throws Exception {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
@@ -1509,19 +1509,19 @@ public class JdbcAdminTest {
             .addColumn("c11", DataType.TIMESTAMPTZ)
             .addSecondaryIndex("c1")
             .addSecondaryIndex("c4")
-            .build();
+            .build(); // 构建对象
 
     List<Statement> mockedStatements = new ArrayList<>();
     for (int i = 0; i < expectedSqlStatements.length; i++) {
       mockedStatements.add(mock(Statement.class));
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
     when(dataSource.getConnection()).thenReturn(connection);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.addTableMetadata(connection, namespace, table, metadata, true, false);
@@ -1532,12 +1532,12 @@ public class JdbcAdminTest {
     }
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   public void createTable_ShouldCallCreateTableAndAddTableMetadataCorrectly(RdbEngine rdbEngine)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
@@ -1557,8 +1557,8 @@ public class JdbcAdminTest {
             .addColumn("c11", DataType.TIMESTAMPTZ)
             .addSecondaryIndex("c1")
             .addSecondaryIndex("c5")
-            .build();
-    when(connection.createStatement()).thenReturn(mock(Statement.class));
+            .build(); // 构建对象
+    when(connection.createStatement()).thenReturn(mock(Statement.class)); // 设置createStatement返回模拟的Statement
     when(dataSource.getConnection()).thenReturn(connection);
 
     JdbcAdmin adminSpy = spy(createJdbcAdminFor(rdbEngine));
@@ -1571,12 +1571,12 @@ public class JdbcAdminTest {
     verify(adminSpy).addTableMetadata(connection, namespace, table, metadata, true, false);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   public void repairTable_ShouldCallCreateTableAndAddTableMetadataCorrectly(RdbEngine rdbEngine)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
@@ -1596,8 +1596,8 @@ public class JdbcAdminTest {
             .addColumn("c11", DataType.TIMESTAMPTZ)
             .addSecondaryIndex("c1")
             .addSecondaryIndex("c5")
-            .build();
-    when(connection.createStatement()).thenReturn(mock(Statement.class));
+            .build(); // 构建对象
+    when(connection.createStatement()).thenReturn(mock(Statement.class)); // 设置createStatement返回模拟的Statement
     when(dataSource.getConnection()).thenReturn(connection);
 
     JdbcAdmin adminSpy = spy(createJdbcAdminFor(rdbEngine));
@@ -1610,12 +1610,12 @@ public class JdbcAdminTest {
     verify(adminSpy).addTableMetadata(connection, namespace, table, metadata, true, true);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   public void repairTable_WhenTableAlreadyExistsWithoutIndex_ShouldCreateIndex(RdbEngine rdbEngine)
       throws ExecutionException, SQLException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
     TableMetadata metadata =
         TableMetadata.newBuilder()
@@ -1627,8 +1627,8 @@ public class JdbcAdminTest {
             .addColumn("c4", DataType.DATE)
             .addSecondaryIndex("c3")
             .addSecondaryIndex("c4")
-            .build();
-    when(connection.createStatement()).thenReturn(mock(Statement.class));
+            .build(); // 构建对象
+    when(connection.createStatement()).thenReturn(mock(Statement.class)); // 设置createStatement返回模拟的Statement
     when(dataSource.getConnection()).thenReturn(connection);
     JdbcAdmin adminSpy = spy(createJdbcAdminFor(rdbEngine));
 
@@ -1640,7 +1640,7 @@ public class JdbcAdminTest {
     verify(adminSpy).createIndex(connection, namespace, table, "c4", true);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createMetadataTableIfNotExists_WithInternalDbError_forMysql_shouldThrowInternalDbError()
           throws SQLException {
@@ -1648,7 +1648,7 @@ public class JdbcAdminTest {
         RdbEngine.MYSQL, new CommunicationsException("", null));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createMetadataTableIfNotExists_WithInternalDbError_forPostgresql_shouldThrowInternalDbError()
           throws SQLException {
@@ -1656,7 +1656,7 @@ public class JdbcAdminTest {
         RdbEngine.POSTGRESQL, new PSQLException("", PSQLState.CONNECTION_FAILURE));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createMetadataTableIfNotExists_WithInternalDbError_forSqlite_shouldThrowInternalDbError()
           throws SQLException {
@@ -1668,8 +1668,8 @@ public class JdbcAdminTest {
       createTableMetadataTableIfNotExists_WithInternalDbError_forX_shouldThrowInternalDbError(
           RdbEngine rdbEngine, SQLException internalDbError) throws SQLException {
     // Arrange
-    when(connection.createStatement()).thenThrow(internalDbError);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    when(connection.createStatement()).thenThrow(internalDbError); // 设置createStatement返回模拟的Statement
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     // Assert
@@ -1677,42 +1677,42 @@ public class JdbcAdminTest {
         .isInstanceOf(internalDbError.getClass());
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_forMysql_shouldExecuteTruncateTableStatement()
       throws SQLException, ExecutionException {
     truncateTable_forX_shouldExecuteTruncateTableStatement(
         RdbEngine.MYSQL, "TRUNCATE TABLE `my_ns`.`foo_table`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_forPostgresql_shouldExecuteTruncateTableStatement()
       throws SQLException, ExecutionException {
     truncateTable_forX_shouldExecuteTruncateTableStatement(
         RdbEngine.POSTGRESQL, "TRUNCATE TABLE \"my_ns\".\"foo_table\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_forSqlServer_shouldExecuteTruncateTableStatement()
       throws SQLException, ExecutionException {
     truncateTable_forX_shouldExecuteTruncateTableStatement(
         RdbEngine.SQL_SERVER, "TRUNCATE TABLE [my_ns].[foo_table]");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_forOracle_shouldExecuteTruncateTableStatement()
       throws SQLException, ExecutionException {
     truncateTable_forX_shouldExecuteTruncateTableStatement(
         RdbEngine.ORACLE, "TRUNCATE TABLE \"my_ns\".\"foo_table\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_forSqlite_shouldExecuteTruncateTableStatement()
       throws SQLException, ExecutionException {
     truncateTable_forX_shouldExecuteTruncateTableStatement(
         RdbEngine.SQLITE, "DELETE FROM \"my_ns$foo_table\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_forDb2_shouldExecuteTruncateTableStatement()
       throws SQLException, ExecutionException {
     truncateTable_forX_shouldExecuteTruncateTableStatement(
@@ -1723,12 +1723,12 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedTruncateTableStatement)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     Statement truncateTableStatement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(truncateTableStatement);
+    when(connection.createStatement()).thenReturn(truncateTableStatement); // 设置createStatement返回模拟的Statement
     when(dataSource.getConnection()).thenReturn(connection);
 
     // Act
@@ -1738,19 +1738,19 @@ public class JdbcAdminTest {
     verify(truncateTableStatement).execute(expectedTruncateTableStatement);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_VirtualTableExists_ShouldTruncateSourceTables() throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -1760,7 +1760,7 @@ public class JdbcAdminTest {
         .thenReturn(virtualTableInfo);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
 
@@ -1777,19 +1777,19 @@ public class JdbcAdminTest {
     assertThat(executedSqls.get(1)).isEqualTo("TRUNCATE TABLE `ns`.`right_table`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void truncateTable_SQLExceptionThrown_ShouldThrowExecutionException() throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -1799,10 +1799,10 @@ public class JdbcAdminTest {
         .thenReturn(virtualTableInfo);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     SQLException sqlException = new SQLException("SQL error occurred");
-    when(statement.execute(anyString())).thenThrow(sqlException);
+    when(statement.execute(anyString())).thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -1812,7 +1812,7 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_forMysqlWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata()
       throws Exception {
     dropTable_forXWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata(
@@ -1825,7 +1825,7 @@ public class JdbcAdminTest {
         "DROP TABLE `" + METADATA_SCHEMA + "`.`metadata`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forPostgresqlWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata()
           throws Exception {
@@ -1839,7 +1839,7 @@ public class JdbcAdminTest {
         "DROP TABLE \"" + METADATA_SCHEMA + "\".\"metadata\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forSqlServerWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata()
           throws Exception {
@@ -1853,7 +1853,7 @@ public class JdbcAdminTest {
         "DROP TABLE [" + METADATA_SCHEMA + "].[metadata]");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_forOracleWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata()
       throws Exception {
     dropTable_forXWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata(
@@ -1866,7 +1866,7 @@ public class JdbcAdminTest {
         "DROP TABLE \"" + METADATA_SCHEMA + "\".\"metadata\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_forSqliteWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata()
       throws Exception {
     dropTable_forXWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata(
@@ -1879,7 +1879,7 @@ public class JdbcAdminTest {
         "DROP TABLE \"" + METADATA_SCHEMA + "$metadata\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_forDb2WithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata()
       throws Exception {
     dropTable_forXWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata(
@@ -1895,10 +1895,10 @@ public class JdbcAdminTest {
   private void dropTable_forXWithNoMoreMetadataAfterDeletion_shouldDropTableAndDeleteMetadata(
       RdbEngine rdbEngine, String... expectedSqlStatements) throws Exception {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
 
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
     when(resultSet.next()).thenReturn(false);
 
     List<Statement> mockedStatements = new ArrayList<>();
@@ -1910,7 +1910,7 @@ public class JdbcAdminTest {
       }
     }
 
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
@@ -1923,7 +1923,7 @@ public class JdbcAdminTest {
     when(mockedStatements.get(mockedStatements.size() - 1).executeQuery(anyString()))
         .thenReturn(resultSetForSelectAllNamespacesTable);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.dropTable(namespace, table);
@@ -1938,7 +1938,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forMysqlWithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable()
           throws Exception {
@@ -1951,7 +1951,7 @@ public class JdbcAdminTest {
         "SELECT DISTINCT `full_table_name` FROM `" + METADATA_SCHEMA + "`.`metadata`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forPostgresqlWithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable()
           throws Exception {
@@ -1964,7 +1964,7 @@ public class JdbcAdminTest {
         "SELECT DISTINCT \"full_table_name\" FROM \"" + METADATA_SCHEMA + "\".\"metadata\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forSqlServerWithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable()
           throws Exception {
@@ -1977,7 +1977,7 @@ public class JdbcAdminTest {
         "SELECT DISTINCT [full_table_name] FROM [" + METADATA_SCHEMA + "].[metadata]");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forOracleWithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable()
           throws Exception {
@@ -1990,7 +1990,7 @@ public class JdbcAdminTest {
         "SELECT DISTINCT \"full_table_name\" FROM \"" + METADATA_SCHEMA + "\".\"metadata\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forSqliteWithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable()
           throws Exception {
@@ -2003,7 +2003,7 @@ public class JdbcAdminTest {
         "SELECT DISTINCT \"full_table_name\" FROM \"" + METADATA_SCHEMA + "$metadata\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropTable_forDb2WithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable()
           throws Exception {
@@ -2020,10 +2020,10 @@ public class JdbcAdminTest {
       dropTable_forXWithOtherMetadataAfterDeletion_ShouldDropTableAndDeleteMetadataButNotMetadataTable(
           RdbEngine rdbEngine, String... expectedSqlStatements) throws Exception {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "foo_table";
 
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
     when(resultSet.next()).thenReturn(true);
 
     List<Statement> mockedStatements = new ArrayList<>();
@@ -2035,7 +2035,7 @@ public class JdbcAdminTest {
       }
     }
 
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             mockedStatements.get(0),
             mockedStatements.subList(1, mockedStatements.size()).toArray(new Statement[0]));
@@ -2048,7 +2048,7 @@ public class JdbcAdminTest {
     when(mockedStatements.get(mockedStatements.size() - 1).executeQuery(anyString()))
         .thenReturn(resultSetForSelectAllNamespacesTable);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.dropTable(namespace, table);
@@ -2063,20 +2063,20 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_VirtualTableExists_ShouldDropViewAndDeleteMetadata() throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableMetadataService.getVirtualTableInfo(connection, namespace, table))
         .thenReturn(virtualTableInfo);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     doNothing()
         .when(virtualTableMetadataService)
@@ -2101,11 +2101,11 @@ public class JdbcAdminTest {
     verify(virtualTableMetadataService).deleteVirtualTablesTableIfEmpty(eq(connection));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_SourceTableUsedByVirtualTable_ShouldThrowIllegalArgumentException()
       throws Exception {
     // Arrange
-    String namespace = "ns";
+    String namespace = "ns"; // 测试用的命名空间名称
     String table = "source_table";
 
     when(dataSource.getConnection()).thenReturn(connection);
@@ -2133,29 +2133,29 @@ public class JdbcAdminTest {
 
     // Act Assert
     assertThatThrownBy(() -> admin.dropTable(namespace, table))
-        .isInstanceOf(IllegalArgumentException.class)
+        .isInstanceOf(IllegalArgumentException.class) // 验证异常类型
         .hasMessageContaining("ns.source_table")
         .hasMessageContaining("ns.vtable1")
         .hasMessageContaining("ns.vtable2");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropTable_SQLExceptionThrown_ShouldThrowExecutionException() throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableMetadataService.getVirtualTableInfo(connection, namespace, table))
         .thenReturn(virtualTableInfo);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     SQLException sqlException = new SQLException("SQL error occurred");
-    when(statement.execute(anyString())).thenThrow(sqlException);
+    when(statement.execute(anyString())).thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -2165,7 +2165,7 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOnlyNamespaceSchemaLeftForMysql_shouldDropSchemaAndNamespacesTable()
       throws Exception {
     dropNamespace_WithOnlyNamespaceSchemaLeftForX_shouldDropSchemaAndNamespacesTable(
@@ -2177,7 +2177,7 @@ public class JdbcAdminTest {
         "DROP SCHEMA `" + METADATA_SCHEMA + "`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropNamespace_WithOnlyNamespaceSchemaLeftForPostgresql_shouldDropSchemaAndNamespacesTable()
           throws Exception {
@@ -2190,7 +2190,7 @@ public class JdbcAdminTest {
         "DROP SCHEMA \"" + METADATA_SCHEMA + "\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropNamespace_WithOnlyNamespaceSchemaLeftForSqlServer_shouldDropSchemaAndNamespacesTable()
           throws Exception {
@@ -2203,7 +2203,7 @@ public class JdbcAdminTest {
         "DROP SCHEMA [" + METADATA_SCHEMA + "]");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropNamespace_WithOnlyNamespaceSchemaLeftForOracle_shouldDropSchemaAndNamespacesTable()
           throws Exception {
@@ -2216,7 +2216,7 @@ public class JdbcAdminTest {
         "DROP USER \"" + METADATA_SCHEMA + "\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOnlyNamespaceSchemaLeftForDb2_shouldDropSchemaAndNamespacesTable()
       throws Exception {
     dropNamespace_WithOnlyNamespaceSchemaLeftForX_shouldDropSchemaAndNamespacesTable(
@@ -2228,7 +2228,7 @@ public class JdbcAdminTest {
         "DROP SCHEMA \"" + METADATA_SCHEMA + "\" RESTRICT");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_forSqlite_shouldDropNamespace() throws Exception {
     // Arrange
     String deleteFromNamespaceTableQuery =
@@ -2237,15 +2237,15 @@ public class JdbcAdminTest {
         "SELECT * FROM \"" + METADATA_SCHEMA + "$namespaces\"";
     String dropNamespaceTableQuery = "DROP TABLE \"" + METADATA_SCHEMA + "$namespaces\"";
 
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.SQLITE);
 
-    Connection connection = mock(Connection.class);
+    Connection connection = mock(Connection.class); // 创建Connection的mock对象
     PreparedStatement deleteFromNamespaceTablePrepStmt = mock(PreparedStatement.class);
     Statement selectAllFromNamespaceTablePrepStmt = mock(Statement.class);
     Statement dropNamespaceTableStmt = mock(Statement.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(selectAllFromNamespaceTablePrepStmt, dropNamespaceTableStmt);
     when(connection.prepareStatement(anyString())).thenReturn(deleteFromNamespaceTablePrepStmt);
     when(dataSource.getConnection()).thenReturn(connection);
@@ -2274,10 +2274,10 @@ public class JdbcAdminTest {
       String dropMetadataSchemaQuery)
       throws Exception {
     // Arrange
-    String namespace = "my_ns";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    String namespace = "my_ns"; // 测试用的命名空间名称
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    Connection connection = mock(Connection.class);
+    Connection connection = mock(Connection.class); // 创建Connection的mock对象
     Statement dropNamespaceStmt = mock(Statement.class);
     PreparedStatement isNamespaceEmptyStatementMock = mock(PreparedStatement.class);
     PreparedStatement deleteFromNamespaceTablePrepStmt = mock(PreparedStatement.class);
@@ -2286,7 +2286,7 @@ public class JdbcAdminTest {
     Statement dropNamespaceTableStmt = mock(Statement.class);
     Statement dropMetadataSchemaStmt = mock(Statement.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             dropNamespaceStmt,
             selectAllFromNamespaceTablePrepStmt,
@@ -2327,7 +2327,7 @@ public class JdbcAdminTest {
     verify(dropMetadataSchemaStmt).execute(dropMetadataSchemaQuery);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOtherNamespaceLeftForMysql_shouldOnlyDropNamespace()
       throws Exception {
     dropNamespace_WithOtherNamespaceLeftForX_shouldOnlyDropNamespace(
@@ -2337,7 +2337,7 @@ public class JdbcAdminTest {
         "SELECT * FROM `" + METADATA_SCHEMA + "`.`namespaces`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOtherNamespaceLeftForPostgresql_shouldOnlyDropNamespace()
       throws Exception {
     dropNamespace_WithOtherNamespaceLeftForX_shouldOnlyDropNamespace(
@@ -2347,7 +2347,7 @@ public class JdbcAdminTest {
         "SELECT * FROM \"" + METADATA_SCHEMA + "\".\"namespaces\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOtherNamespaceLeftForSqlServer_shouldOnlyDropNamespace()
       throws Exception {
     dropNamespace_WithOtherNamespaceLeftForX_shouldOnlyDropNamespace(
@@ -2357,7 +2357,7 @@ public class JdbcAdminTest {
         "SELECT * FROM [" + METADATA_SCHEMA + "].[namespaces]");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOtherNamespaceLeftForOracle_shouldOnlyDropNamespace()
       throws Exception {
     dropNamespace_WithOtherNamespaceLeftForX_shouldOnlyDropNamespace(
@@ -2367,7 +2367,7 @@ public class JdbcAdminTest {
         "SELECT * FROM \"" + METADATA_SCHEMA + "\".\"namespaces\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOtherNamespaceLeftForSqlLite_shouldOnlyDropNamespace()
       throws Exception {
     dropNamespace_WithOtherNamespaceLeftForX_shouldOnlyDropNamespace(
@@ -2377,7 +2377,7 @@ public class JdbcAdminTest {
         "SELECT * FROM \"" + METADATA_SCHEMA + "$namespaces\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithOtherNamespaceLeftForDb2_shouldOnlyDropNamespace()
       throws Exception {
     dropNamespace_WithOtherNamespaceLeftForX_shouldOnlyDropNamespace(
@@ -2394,17 +2394,17 @@ public class JdbcAdminTest {
       String selectNamespaceStatement)
       throws Exception {
     // Arrange
-    String namespace = "my_ns";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    String namespace = "my_ns"; // 测试用的命名空间名称
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    Connection connection = mock(Connection.class);
+    Connection connection = mock(Connection.class); // 创建Connection的mock对象
     Statement dropNamespaceStatementMock = mock(Statement.class);
     PreparedStatement deleteFromNamespaceTableMock = mock(PreparedStatement.class);
     Statement selectNamespaceStatementMock = mock(Statement.class);
     if (rdbEngine != RdbEngine.SQLITE) {
       PreparedStatement getTableNamesPrepStmt = mock(PreparedStatement.class);
       PreparedStatement getInternalTableNamesStatementMock = mock(PreparedStatement.class);
-      when(connection.createStatement())
+      when(connection.createStatement()) // 设置createStatement返回模拟的Statement
           .thenReturn(dropNamespaceStatementMock, selectNamespaceStatementMock);
       ResultSet emptyResultSet = mock(ResultSet.class);
       when(emptyResultSet.next()).thenReturn(false);
@@ -2422,7 +2422,7 @@ public class JdbcAdminTest {
               deleteFromNamespaceTableMock,
               getInternalTableNamesStatementMock);
     } else {
-      when(connection.createStatement()).thenReturn(selectNamespaceStatementMock);
+      when(connection.createStatement()).thenReturn(selectNamespaceStatementMock); // 设置createStatement返回模拟的Statement
       when(connection.prepareStatement(anyString())).thenReturn(deleteFromNamespaceTableMock);
     }
     when(dataSource.getConnection()).thenReturn(connection);
@@ -2445,13 +2445,13 @@ public class JdbcAdminTest {
     verify(selectNamespaceStatementMock).executeQuery(selectNamespaceStatement);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithNonScalarDBTableLeftForMysql_ShouldThrowIllegalArgumentException()
       throws Exception {
     dropNamespace_WithNonScalarDBTableLeftForX_ShouldThrowIllegalArgumentException(RdbEngine.MYSQL);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropNamespace_WithNonScalarDBTableLeftForPostgresql_ShouldThrowIllegalArgumentException()
           throws Exception {
@@ -2459,7 +2459,7 @@ public class JdbcAdminTest {
         RdbEngine.POSTGRESQL);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropNamespace_WithNonScalarDBTableLeftForSqlServer_ShouldThrowIllegalArgumentException()
           throws Exception {
@@ -2467,20 +2467,20 @@ public class JdbcAdminTest {
         RdbEngine.SQL_SERVER);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithNonScalarDBTableLeftForOracle_ShouldThrowIllegalArgumentException()
       throws Exception {
     dropNamespace_WithNonScalarDBTableLeftForX_ShouldThrowIllegalArgumentException(
         RdbEngine.ORACLE);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithNonScalarDBTableLeftForSqlite_ShouldThrowIllegalArgumentException()
       throws Exception {
     // Do nothing. SQLite does not have a concept of namespaces.
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropNamespace_WithNonScalarDBTableLeftForDb2_ShouldThrowIllegalArgumentException()
       throws Exception {
     dropNamespace_WithNonScalarDBTableLeftForX_ShouldThrowIllegalArgumentException(RdbEngine.DB2);
@@ -2489,15 +2489,15 @@ public class JdbcAdminTest {
   private void dropNamespace_WithNonScalarDBTableLeftForX_ShouldThrowIllegalArgumentException(
       RdbEngine rdbEngine) throws Exception {
     // Arrange
-    String namespace = "my_ns";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    String namespace = "my_ns"; // 测试用的命名空间名称
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    Connection connection = mock(Connection.class);
+    Connection connection = mock(Connection.class); // 创建Connection的mock对象
     Statement dropNamespaceStatementMock = mock(Statement.class);
     PreparedStatement deleteFromNamespaceTableMock = mock(PreparedStatement.class);
     Statement selectNamespaceStatementMock = mock(Statement.class);
     PreparedStatement getTableNamesPrepStmt = mock(PreparedStatement.class);
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(dropNamespaceStatementMock, selectNamespaceStatementMock);
     ResultSet emptyResultSet = mock(ResultSet.class);
     when(emptyResultSet.next()).thenReturn(true).thenReturn(false);
@@ -2506,16 +2506,16 @@ public class JdbcAdminTest {
         .thenReturn(getTableNamesPrepStmt, deleteFromNamespaceTableMock);
     when(dataSource.getConnection()).thenReturn(connection);
     // Namespaces table does not contain other namespaces
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
     when(resultSet.next()).thenReturn(false);
     when(selectNamespaceStatementMock.executeQuery(anyString())).thenReturn(resultSet);
 
     // Act Assert
     assertThatCode(() -> admin.dropNamespace(namespace))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class); // 验证异常类型
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_forMysql_ShouldReturnTableNames() throws Exception {
     getNamespaceTableNames_forX_ShouldReturnTableNames(
         RdbEngine.MYSQL,
@@ -2524,7 +2524,7 @@ public class JdbcAdminTest {
             + "`.`metadata` WHERE `full_table_name` LIKE ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_forPostgresql_ShouldReturnTableNames() throws Exception {
     getNamespaceTableNames_forX_ShouldReturnTableNames(
         RdbEngine.POSTGRESQL,
@@ -2533,7 +2533,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" WHERE \"full_table_name\" LIKE ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_forSqlServer_ShouldReturnTableNames() throws Exception {
     getNamespaceTableNames_forX_ShouldReturnTableNames(
         RdbEngine.SQL_SERVER,
@@ -2542,7 +2542,7 @@ public class JdbcAdminTest {
             + "].[metadata] WHERE [full_table_name] LIKE ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_forOracle_ShouldReturnTableNames() throws Exception {
     getNamespaceTableNames_forX_ShouldReturnTableNames(
         RdbEngine.ORACLE,
@@ -2551,7 +2551,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" WHERE \"full_table_name\" LIKE ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_forSqlite_ShouldReturnTableNames() throws Exception {
     getNamespaceTableNames_forX_ShouldReturnTableNames(
         RdbEngine.SQLITE,
@@ -2560,7 +2560,7 @@ public class JdbcAdminTest {
             + "$metadata\" WHERE \"full_table_name\" LIKE ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_forDb2_ShouldReturnTableNames() throws Exception {
     getNamespaceTableNames_forX_ShouldReturnTableNames(
         RdbEngine.DB2,
@@ -2575,7 +2575,7 @@ public class JdbcAdminTest {
     String namespace = "ns1";
     String table1 = "t1";
     String table2 = "t2";
-    ResultSet resultSet = mock(ResultSet.class);
+    ResultSet resultSet = mock(ResultSet.class); // 创建ResultSet的mock对象
 
     // Everytime the ResultSet.next() method will be called, the ResultSet.getXXX methods call be
     // mocked to return the current row data
@@ -2592,27 +2592,27 @@ public class JdbcAdminTest {
     when(connection.prepareStatement(any())).thenReturn(preparedStatement);
     when(dataSource.getConnection()).thenReturn(connection);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     Set<String> actualTableNames = admin.getNamespaceTableNames(namespace);
 
     // Assert
-    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) {
-      verify(connection, never()).setReadOnly(anyBoolean());
+    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) { // MySQL和SQLite不需要设置只读模式
+      verify(connection, never()).setReadOnly(anyBoolean()); // 验证从未调用setReadOnly方法
     } else {
-      verify(connection).setReadOnly(true);
+      verify(connection).setReadOnly(true); // 验证调用了setReadOnly(true)方法
     }
     verify(connection).prepareStatement(expectedSelectStatement);
     assertThat(actualTableNames).containsExactly(table1, table2);
     verify(preparedStatement).setString(1, namespace + ".%");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_RegularAndVirtualTablesExist_ShouldReturnBoth()
       throws Exception {
     // Arrange
-    String namespace = "ns";
+    String namespace = "ns"; // 测试用的命名空间名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
@@ -2635,11 +2635,11 @@ public class JdbcAdminTest {
     verify(virtualTableMetadataService).getNamespaceTableNames(eq(connection), eq(namespace));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_OnlyRegularTablesExist_ShouldReturnRegularTablesOnly()
       throws Exception {
     // Arrange
-    String namespace = "ns";
+    String namespace = "ns"; // 测试用的命名空间名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
@@ -2662,11 +2662,11 @@ public class JdbcAdminTest {
     verify(virtualTableMetadataService).getNamespaceTableNames(eq(connection), eq(namespace));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_OnlyVirtualTablesExist_ShouldReturnVirtualTablesOnly()
       throws Exception {
     // Arrange
-    String namespace = "ns";
+    String namespace = "ns"; // 测试用的命名空间名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
@@ -2689,10 +2689,10 @@ public class JdbcAdminTest {
     verify(virtualTableMetadataService).getNamespaceTableNames(eq(connection), eq(namespace));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_NoTablesExist_ShouldReturnEmptySet() throws Exception {
     // Arrange
-    String namespace = "ns";
+    String namespace = "ns"; // 测试用的命名空间名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
@@ -2715,18 +2715,18 @@ public class JdbcAdminTest {
     verify(virtualTableMetadataService).getNamespaceTableNames(eq(connection), eq(namespace));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceTableNames_SQLExceptionThrown_ShouldThrowExecutionException()
       throws Exception {
     // Arrange
-    String namespace = "ns";
+    String namespace = "ns"; // 测试用的命名空间名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
     SQLException sqlException = new SQLException("SQL error occurred");
 
     when(tableMetadataService.getNamespaceTableNames(connection, namespace))
-        .thenThrow(sqlException);
+        .thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -2736,14 +2736,14 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void namespaceExists_forMysqlWithExistingNamespace_shouldReturnTrue() throws Exception {
     namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
         RdbEngine.MYSQL,
         "SELECT 1 FROM `" + METADATA_SCHEMA + "`.`namespaces` WHERE `namespace_name` = ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void namespaceExists_forPostgresqlWithExistingNamespace_shouldReturnTrue()
       throws Exception {
     namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
@@ -2751,7 +2751,7 @@ public class JdbcAdminTest {
         "SELECT 1 FROM \"" + METADATA_SCHEMA + "\".\"namespaces\" WHERE \"namespace_name\" = ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void namespaceExists_forSqlServerWithExistingNamespace_shouldReturnTrue()
       throws Exception {
     namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
@@ -2759,21 +2759,21 @@ public class JdbcAdminTest {
         "SELECT 1 FROM [" + METADATA_SCHEMA + "].[namespaces] WHERE [namespace_name] = ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void namespaceExists_forOracleWithExistingNamespace_shouldReturnTrue() throws Exception {
     namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
         RdbEngine.ORACLE,
         "SELECT 1 FROM \"" + METADATA_SCHEMA + "\".\"namespaces\" WHERE \"namespace_name\" = ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void namespaceExists_forSqliteWithExistingNamespace_shouldReturnTrue() throws Exception {
     namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
         RdbEngine.SQLITE,
         "SELECT 1 FROM \"" + METADATA_SCHEMA + "$namespaces\" WHERE \"namespace_name\" = ?");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void namespaceExists_forDb2WithExistingNamespace_shouldReturnTrue() throws Exception {
     namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
         RdbEngine.DB2,
@@ -2783,11 +2783,11 @@ public class JdbcAdminTest {
   private void namespaceExists_forXWithExistingNamespace_ShouldReturnTrue(
       RdbEngine rdbEngine, String expectedSelectStatement) throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    String namespace = "my_ns"; // 测试用的命名空间名称
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    Connection connection = mock(Connection.class);
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    Connection connection = mock(Connection.class); // 创建Connection的mock对象
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet results = mock(ResultSet.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
@@ -2799,17 +2799,17 @@ public class JdbcAdminTest {
     // Assert
     assertThat(admin.namespaceExists(namespace)).isTrue();
 
-    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) {
-      verify(connection, never()).setReadOnly(anyBoolean());
+    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) { // MySQL和SQLite不需要设置只读模式
+      verify(connection, never()).setReadOnly(anyBoolean()); // 验证从未调用setReadOnly方法
     } else {
-      verify(connection).setReadOnly(true);
+      verify(connection).setReadOnly(true); // 验证调用了setReadOnly(true)方法
     }
     verify(selectStatement).executeQuery();
     verify(connection).prepareStatement(expectedSelectStatement);
     verify(selectStatement).setString(1, namespace);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createIndex_ForColumnTypeWithoutRequiredAlterationForMysql_ShouldCreateIndexProperly()
       throws Exception {
     createIndex_ForColumnTypeWithoutRequiredAlterationForX_ShouldCreateIndexProperly(
@@ -2823,7 +2823,7 @@ public class JdbcAdminTest {
             + "`.`metadata` SET `indexed`=true WHERE `full_table_name`='my_ns.my_tbl' AND `column_name`='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_ForColumnTypeWithoutRequiredAlterationForPostgresql_ShouldCreateIndexProperly()
           throws Exception {
@@ -2838,7 +2838,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=true WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_ForColumnTypeWithoutRequiredAlterationForSqlServer_ShouldCreateIndexProperly()
           throws Exception {
@@ -2853,7 +2853,7 @@ public class JdbcAdminTest {
             + "].[metadata] SET [indexed]=1 WHERE [full_table_name]='my_ns.my_tbl' AND [column_name]='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_ForColumnTypeWithoutRequiredAlterationForOracle_ShouldCreateIndexProperly()
           throws Exception {
@@ -2868,7 +2868,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=1 WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_ForColumnTypeWithoutRequiredAlterationForSqlite_ShouldCreateIndexProperly()
           throws Exception {
@@ -2883,7 +2883,7 @@ public class JdbcAdminTest {
             + "$metadata\" SET \"indexed\"=TRUE WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createIndex_ForColumnTypeWithoutRequiredAlterationForDb2_ShouldCreateIndexProperly()
       throws Exception {
     createIndex_ForColumnTypeWithoutRequiredAlterationForX_ShouldCreateIndexProperly(
@@ -2904,24 +2904,24 @@ public class JdbcAdminTest {
       String expectedUpdateTableMetadataStatement)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "my_tbl";
     String indexColumn = "my_column";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c1", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 indexColumn, DataType.BOOLEAN.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
     Statement statement = mock(Statement.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     // Act
     admin.createIndex(namespace, table, indexColumn, Collections.emptyMap());
@@ -2937,7 +2937,7 @@ public class JdbcAdminTest {
     assertThat(captor.getAllValues().get(1)).isEqualTo(expectedUpdateTableMetadataStatement);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_forColumnTypeWithRequiredAlterationForMysql_ShouldAlterColumnAndCreateIndexProperly()
           throws Exception {
@@ -2953,7 +2953,7 @@ public class JdbcAdminTest {
             + "`.`metadata` SET `indexed`=true WHERE `full_table_name`='my_ns.my_tbl' AND `column_name`='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_forColumnTypeWithRequiredAlterationForPostgresql_ShouldAlterColumnAndCreateIndexProperly()
           throws Exception {
@@ -2971,7 +2971,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=true WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_forColumnTypeWithRequiredAlterationForOracle_ShouldAlterColumnAndCreateIndexProperly()
           throws Exception {
@@ -2987,13 +2987,13 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=1 WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_forColumnTypeWithRequiredAlterationForSqlite_ShouldAlterColumnAndCreateIndexProperly() {
     // SQLite does not require column type change on CREATE INDEX.
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_forColumnTypeWithRequiredAlterationForDb2_ShouldAlterColumnAndCreateIndexProperly()
           throws Exception {
@@ -3021,17 +3021,17 @@ public class JdbcAdminTest {
           String expectedUpdateTableMetadataStatement)
           throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "my_tbl";
     String indexColumn = "my_column";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c1", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 indexColumn, DataType.TEXT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
@@ -3039,7 +3039,7 @@ public class JdbcAdminTest {
     Statement statement = mock(Statement.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     // Act
     admin.createIndex(namespace, table, indexColumn, Collections.emptyMap());
@@ -3061,22 +3061,22 @@ public class JdbcAdminTest {
         .isEqualTo(expectedUpdateTableMetadataStatement);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_VirtualTableWithColumnInLeftSourceTable_ShouldCreateIndexOnLeftSourceTable()
           throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     String columnName = "col1";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -3090,14 +3090,14 @@ public class JdbcAdminTest {
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col2", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(connection, leftSourceNamespace, leftSourceTable))
         .thenReturn(leftSourceTableMetadata);
@@ -3105,7 +3105,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3127,22 +3127,22 @@ public class JdbcAdminTest {
             eq(connection), eq(leftSourceNamespace), eq(leftSourceTable), eq(columnName), eq(true));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createIndex_VirtualTableWithColumnInRightSourceTable_ShouldCreateIndexOnRightSourceTable()
           throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     String columnName = "col2";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -3156,14 +3156,14 @@ public class JdbcAdminTest {
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col2", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(connection, leftSourceNamespace, leftSourceTable))
         .thenReturn(leftSourceTableMetadata);
@@ -3171,7 +3171,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3199,21 +3199,21 @@ public class JdbcAdminTest {
             eq(true));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createIndex_VirtualTableWithPrimaryKeyColumn_ShouldCreateIndexOnBothSourceTables()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     String columnName = "pk1";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -3227,14 +3227,14 @@ public class JdbcAdminTest {
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.INT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.INT)
             .addColumn("col2", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(connection, leftSourceNamespace, leftSourceTable))
         .thenReturn(leftSourceTableMetadata);
@@ -3242,7 +3242,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3275,18 +3275,18 @@ public class JdbcAdminTest {
             eq(true));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createIndex_SQLExceptionThrown_ShouldThrowExecutionException() throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
     String columnName = "col1";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
     SQLException sqlException = new SQLException("SQL error occurred");
     when(virtualTableMetadataService.getVirtualTableInfo(connection, namespace, table))
-        .thenThrow(sqlException);
+        .thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3300,7 +3300,7 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithoutRequiredAlterationForMysql_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithoutRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3314,7 +3314,7 @@ public class JdbcAdminTest {
             + "`.`metadata` SET `indexed`=false WHERE `full_table_name`='my_ns.my_tbl' AND `column_name`='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       dropIndex_forColumnTypeWithoutRequiredAlterationForPostgresql_ShouldDropIndexProperly()
           throws Exception {
@@ -3329,7 +3329,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=false WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithoutRequiredAlterationForServer_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithoutRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3343,7 +3343,7 @@ public class JdbcAdminTest {
             + "].[metadata] SET [indexed]=0 WHERE [full_table_name]='my_ns.my_tbl' AND [column_name]='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithoutRequiredAlterationForOracle_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithoutRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3357,7 +3357,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=0 WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithoutRequiredAlterationForSqlite_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithoutRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3371,7 +3371,7 @@ public class JdbcAdminTest {
             + "$metadata\" SET \"indexed\"=FALSE WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithoutRequiredAlterationForDb2_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithoutRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3392,16 +3392,16 @@ public class JdbcAdminTest {
       String expectedUpdateTableMetadataStatement)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "my_tbl";
     String indexColumn = "my_column";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c1", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 indexColumn, DataType.BOOLEAN.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
@@ -3409,7 +3409,7 @@ public class JdbcAdminTest {
     Statement statement = mock(Statement.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     // Act
     admin.dropIndex(namespace, table, indexColumn);
@@ -3425,7 +3425,7 @@ public class JdbcAdminTest {
     assertThat(captor.getAllValues().get(1)).isEqualTo(expectedUpdateTableMetadataStatement);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithRequiredAlterationForMysql_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3440,7 +3440,7 @@ public class JdbcAdminTest {
             + "`.`metadata` SET `indexed`=false WHERE `full_table_name`='my_ns.my_tbl' AND `column_name`='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithRequiredAlterationForPostgresql_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3455,7 +3455,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=false WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithRequiredAlterationForOracle_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3470,12 +3470,12 @@ public class JdbcAdminTest {
             + "\".\"metadata\" SET \"indexed\"=0 WHERE \"full_table_name\"='my_ns.my_tbl' AND \"column_name\"='my_column'");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithRequiredAlterationForSqlite_ShouldDropIndexProperly() {
     // SQLite does not require column type change on CREATE INDEX.
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_forColumnTypeWithRequiredAlterationForDb2_ShouldDropIndexProperly()
       throws Exception {
     dropIndex_forColumnTypeWithRequiredAlterationForX_ShouldDropIndexProperly(
@@ -3501,16 +3501,16 @@ public class JdbcAdminTest {
       String expectedUpdateTableMetadataStatement)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "my_tbl";
     String indexColumn = "my_column";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "c1", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 indexColumn, DataType.TEXT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
@@ -3518,7 +3518,7 @@ public class JdbcAdminTest {
     Statement statement = mock(Statement.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     // Act
     admin.dropIndex(namespace, table, indexColumn);
@@ -3538,21 +3538,21 @@ public class JdbcAdminTest {
         .isEqualTo(expectedUpdateTableMetadataStatement);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_VirtualTableWithColumnInLeftSourceTable_ShouldDropIndexOnLeftSourceTable()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     String columnName = "col1";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -3566,14 +3566,14 @@ public class JdbcAdminTest {
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col2", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(connection, leftSourceNamespace, leftSourceTable))
         .thenReturn(leftSourceTableMetadata);
@@ -3581,7 +3581,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3607,21 +3607,21 @@ public class JdbcAdminTest {
             eq(false));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_VirtualTableWithColumnInRightSourceTable_ShouldDropIndexOnRightSourceTable()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     String columnName = "col2";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -3635,14 +3635,14 @@ public class JdbcAdminTest {
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.TEXT)
             .addColumn("col2", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(connection, leftSourceNamespace, leftSourceTable))
         .thenReturn(leftSourceTableMetadata);
@@ -3650,7 +3650,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3678,21 +3678,21 @@ public class JdbcAdminTest {
             eq(false));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_VirtualTableWithPrimaryKeyColumn_ShouldDropIndexOnBothSourceTables()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     String columnName = "pk1";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
-    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class);
+    VirtualTableInfo virtualTableInfo = mock(VirtualTableInfo.class); // 创建VirtualTableInfo的mock对象
     when(virtualTableInfo.getLeftSourceNamespaceName()).thenReturn(leftSourceNamespace);
     when(virtualTableInfo.getLeftSourceTableName()).thenReturn(leftSourceTable);
     when(virtualTableInfo.getRightSourceNamespaceName()).thenReturn(rightSourceNamespace);
@@ -3706,14 +3706,14 @@ public class JdbcAdminTest {
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.INT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
             .addPartitionKey("pk1")
             .addColumn("pk1", DataType.INT)
             .addColumn("col2", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(connection, leftSourceNamespace, leftSourceTable))
         .thenReturn(leftSourceTableMetadata);
@@ -3721,7 +3721,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     Statement statement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3758,19 +3758,19 @@ public class JdbcAdminTest {
             eq(false));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropIndex_VirtualTableWithSQLException_ShouldThrowExecutionException()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
     String columnName = "col1";
 
     when(dataSource.getConnection()).thenReturn(connection);
 
     SQLException sqlException = new SQLException("SQL error occurred");
     when(virtualTableMetadataService.getVirtualTableInfo(connection, namespace, table))
-        .thenThrow(sqlException);
+        .thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -3783,7 +3783,7 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addNewColumnToTable_ForMysql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     addNewColumnToTable_ForX_ShouldWorkProperly(
@@ -3801,7 +3801,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('ns.table','c2','INT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addNewColumnToTable_ForOracle_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     addNewColumnToTable_ForX_ShouldWorkProperly(
@@ -3821,7 +3821,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c2','INT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addNewColumnToTable_ForPostgresql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     addNewColumnToTable_ForX_ShouldWorkProperly(
@@ -3841,7 +3841,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c2','INT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addNewColumnToTable_ForSqlServer_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     addNewColumnToTable_ForX_ShouldWorkProperly(
@@ -3859,7 +3859,7 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('ns.table','c2','INT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addNewColumnToTable_ForSqlite_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     addNewColumnToTable_ForX_ShouldWorkProperly(
@@ -3877,7 +3877,7 @@ public class JdbcAdminTest {
             + "$metadata\" VALUES ('ns.table','c2','INT',NULL,NULL,FALSE,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void addNewColumnToTable_ForDb2_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     addNewColumnToTable_ForX_ShouldWorkProperly(
@@ -3901,15 +3901,15 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedGetMetadataStatement, String... expectedSqlStatements)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
     String currentColumn = "c1";
     String newColumn = "c2";
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 currentColumn, DataType.TEXT.toString(), "PARTITION", null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
 
@@ -3919,13 +3919,13 @@ public class JdbcAdminTest {
       Statement expectedStatement = mock(Statement.class);
       expectedStatements.add(expectedStatement);
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             expectedStatements.get(0),
             expectedStatements.subList(1, expectedStatements.size()).toArray(new Statement[0]));
 
     when(dataSource.getConnection()).thenReturn(connection);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.addNewColumnToTable(namespace, table, newColumn, DataType.INT);
@@ -3938,7 +3938,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropColumnFromTable_ForMysql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     dropColumnFromTable_ForX_ShouldWorkProperly(
@@ -3953,7 +3953,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('ns.table','c1','TEXT','PARTITION',NULL,false,1)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropColumnFromTable_ForOracle_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     dropColumnFromTable_ForX_ShouldWorkProperly(
@@ -3970,7 +3970,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c1','TEXT','PARTITION',NULL,0,1)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropColumnFromTable_ForPostgresql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     dropColumnFromTable_ForX_ShouldWorkProperly(
@@ -3987,7 +3987,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c1','TEXT','PARTITION',NULL,false,1)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropColumnFromTable_ForSqlServer_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     dropColumnFromTable_ForX_ShouldWorkProperly(
@@ -4002,7 +4002,7 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('ns.table','c1','TEXT','PARTITION',NULL,0,1)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropColumnFromTable_ForSqlite_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     dropColumnFromTable_ForX_ShouldWorkProperly(
@@ -4017,7 +4017,7 @@ public class JdbcAdminTest {
             + "$metadata\" VALUES ('ns.table','c1','TEXT','PARTITION',NULL,FALSE,1)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void dropColumnFromTable_ForDb2_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     dropColumnFromTable_ForX_ShouldWorkProperly(
@@ -4039,17 +4039,17 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedGetMetadataStatement, String... expectedSqlStatements)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
     String column1 = "c1";
     String column2 = "c2";
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 column1, DataType.TEXT.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 column2, DataType.INT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
 
@@ -4059,13 +4059,13 @@ public class JdbcAdminTest {
       Statement expectedStatement = mock(Statement.class);
       expectedStatements.add(expectedStatement);
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             expectedStatements.get(0),
             expectedStatements.subList(1, expectedStatements.size()).toArray(new Statement[0]));
 
     when(dataSource.getConnection()).thenReturn(connection);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.dropColumnFromTable(namespace, table, column2);
@@ -4078,7 +4078,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameColumn_ForMysql_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameColumn_ForX_ShouldWorkProperly(
         RdbEngine.MYSQL,
@@ -4095,7 +4095,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('ns.table','c3','INT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameColumn_ForOracle_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameColumn_ForX_ShouldWorkProperly(
         RdbEngine.ORACLE,
@@ -4114,7 +4114,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c3','INT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameColumn_ForPostgresql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     renameColumn_ForX_ShouldWorkProperly(
@@ -4134,7 +4134,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c3','INT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameColumn_ForSqlServer_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     renameColumn_ForX_ShouldWorkProperly(
@@ -4152,7 +4152,7 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('ns.table','c3','INT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameColumn_ForSqlite_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameColumn_ForX_ShouldWorkProperly(
         RdbEngine.SQLITE,
@@ -4169,7 +4169,7 @@ public class JdbcAdminTest {
             + "$metadata\" VALUES ('ns.table','c3','INT',NULL,NULL,FALSE,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameColumn_ForDb2_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameColumn_ForX_ShouldWorkProperly(
         RdbEngine.DB2,
@@ -4192,18 +4192,18 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedGetMetadataStatement, String... expectedSqlStatements)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
     String columnName1 = "c1";
     String columnName2 = "c2";
     String columnName3 = "c3";
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName1, DataType.TEXT.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName2, DataType.INT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
 
@@ -4213,13 +4213,13 @@ public class JdbcAdminTest {
       Statement expectedStatement = mock(Statement.class);
       expectedStatements.add(expectedStatement);
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             expectedStatements.get(0),
             expectedStatements.subList(1, expectedStatements.size()).toArray(new Statement[0]));
 
     when(dataSource.getConnection()).thenReturn(connection);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.renameColumn(namespace, table, columnName2, columnName3);
@@ -4232,7 +4232,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void alterColumnType_ForMysql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     alterColumnType_ForX_ShouldWorkProperly(
@@ -4250,7 +4250,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('ns.table','c2','BIGINT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void alterColumnType_ForOracle_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     alterColumnType_ForX_ShouldWorkProperly(
@@ -4270,7 +4270,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c2','BIGINT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void alterColumnType_ForPostgresql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     alterColumnType_ForX_ShouldWorkProperly(
@@ -4290,7 +4290,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table','c2','BIGINT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void alterColumnType_ForSqlServer_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     alterColumnType_ForX_ShouldWorkProperly(
@@ -4308,21 +4308,21 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('ns.table','c2','BIGINT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void alterColumnType_ForSqlite_ShouldThrowUnsupportedOperationException()
       throws SQLException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
     String columnName1 = "c1";
     String columnName2 = "c2";
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName1, DataType.TEXT.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName2, DataType.INT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
@@ -4335,7 +4335,7 @@ public class JdbcAdminTest {
         .hasMessage(CoreError.JDBC_SQLITE_ALTER_COLUMN_TYPE_NOT_SUPPORTED.buildMessage());
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void alterColumnType_ForDb2_ShouldWorkProperly() throws SQLException, ExecutionException {
     alterColumnType_ForX_ShouldWorkProperly(
         RdbEngine.DB2,
@@ -4359,17 +4359,17 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedGetMetadataStatement, String... expectedSqlStatements)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
     String columnName1 = "c1";
     String columnName2 = "c2";
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName1, DataType.TEXT.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName2, DataType.INT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
 
@@ -4379,13 +4379,13 @@ public class JdbcAdminTest {
       Statement expectedStatement = mock(Statement.class);
       expectedStatements.add(expectedStatement);
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             expectedStatements.get(0),
             expectedStatements.subList(1, expectedStatements.size()).toArray(new Statement[0]));
 
     when(dataSource.getConnection()).thenReturn(connection);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.alterColumnType(namespace, table, columnName2, DataType.BIGINT);
@@ -4398,7 +4398,7 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameTable_ForMysql_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameTable_ForX_ShouldWorkProperly(
         RdbEngine.MYSQL,
@@ -4415,7 +4415,7 @@ public class JdbcAdminTest {
             + "`.`metadata` VALUES ('ns.table_new','c2','INT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameTable_ForOracle_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameTable_ForX_ShouldWorkProperly(
         RdbEngine.ORACLE,
@@ -4434,7 +4434,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table_new','c2','INT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameTable_ForPostgresql_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     renameTable_ForX_ShouldWorkProperly(
@@ -4454,7 +4454,7 @@ public class JdbcAdminTest {
             + "\".\"metadata\" VALUES ('ns.table_new','c2','INT',NULL,NULL,false,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameTable_ForSqlServer_ShouldWorkProperly()
       throws SQLException, ExecutionException {
     renameTable_ForX_ShouldWorkProperly(
@@ -4472,7 +4472,7 @@ public class JdbcAdminTest {
             + "].[metadata] VALUES ('ns.table_new','c2','INT',NULL,NULL,0,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameTable_ForSqlite_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameTable_ForX_ShouldWorkProperly(
         RdbEngine.SQLITE,
@@ -4489,7 +4489,7 @@ public class JdbcAdminTest {
             + "$metadata\" VALUES ('ns.table_new','c2','INT',NULL,NULL,FALSE,2)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void renameTable_ForDb2_ShouldWorkProperly() throws SQLException, ExecutionException {
     renameTable_ForX_ShouldWorkProperly(
         RdbEngine.DB2,
@@ -4512,17 +4512,17 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedGetMetadataStatement, String... expectedSqlStatements)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "ns";
-    String table = "table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "table"; // 测试用的表名称
     String columnName1 = "c1";
     String columnName2 = "c2";
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet1 =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName1, DataType.TEXT.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 columnName2, DataType.INT.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet1);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
@@ -4536,13 +4536,13 @@ public class JdbcAdminTest {
         when(mock.executeQuery(any())).thenReturn(resultSet2);
       }
     }
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             expectedStatements.get(0),
             expectedStatements.subList(1, expectedStatements.size()).toArray(new Statement[0]));
 
     when(dataSource.getConnection()).thenReturn(connection);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.renameTable(namespace, table, "table_new");
@@ -4559,37 +4559,37 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceNames_forMysql_ShouldReturnNamespaceNames() throws Exception {
     getNamespaceNames_forX_ShouldReturnNamespaceNames(
         RdbEngine.MYSQL, "SELECT * FROM `" + METADATA_SCHEMA + "`.`namespaces`");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceNames_forPostgresql_ShouldReturnNamespaceNames() throws Exception {
     getNamespaceNames_forX_ShouldReturnNamespaceNames(
         RdbEngine.POSTGRESQL, "SELECT * FROM \"" + METADATA_SCHEMA + "\".\"namespaces\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceNames_forSqlServer_ShouldReturnNamespaceNames() throws Exception {
     getNamespaceNames_forX_ShouldReturnNamespaceNames(
         RdbEngine.SQL_SERVER, "SELECT * FROM [" + METADATA_SCHEMA + "].[namespaces]");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceNames_forOracle_ShouldReturnNamespaceNames() throws Exception {
     getNamespaceNames_forX_ShouldReturnNamespaceNames(
         RdbEngine.ORACLE, "SELECT * FROM \"" + METADATA_SCHEMA + "\".\"namespaces\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceNames_forSqlLite_ShouldReturnNamespaceNames() throws Exception {
     getNamespaceNames_forX_ShouldReturnNamespaceNames(
         RdbEngine.SQLITE, "SELECT * FROM \"" + METADATA_SCHEMA + "$" + "namespaces\"");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getNamespaceNames_forDb2_ShouldReturnNamespaceNames() throws Exception {
     getNamespaceNames_forX_ShouldReturnNamespaceNames(
         RdbEngine.DB2, "SELECT * FROM \"" + METADATA_SCHEMA + "\".\"namespaces\"");
@@ -4609,23 +4609,23 @@ public class JdbcAdminTest {
     when(connection.prepareStatement(anyString())).thenReturn(mockPreparedStatement);
     when(mockPreparedStatement.executeQuery()).thenReturn(resultSet);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     Set<String> actualNamespaceNames = admin.getNamespaceNames();
 
     // Assert
-    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) {
-      verify(connection, never()).setReadOnly(anyBoolean());
+    if (rdbEngine == RdbEngine.MYSQL || rdbEngine == RdbEngine.SQLITE) { // MySQL和SQLite不需要设置只读模式
+      verify(connection, never()).setReadOnly(anyBoolean()); // 验证从未调用setReadOnly方法
     } else {
-      verify(connection).setReadOnly(true);
+      verify(connection).setReadOnly(true); // 验证调用了setReadOnly(true)方法
     }
     verify(connection).prepareStatement(expectedSelectStatement);
     verify(mockPreparedStatement).executeQuery();
     assertThat(actualNamespaceNames).containsOnly(namespace1, namespace2);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(
       value = RdbEngine.class,
       mode = Mode.EXCLUDE,
@@ -4642,7 +4642,7 @@ public class JdbcAdminTest {
     ResultSet primaryKeyResults = mock(ResultSet.class);
     ResultSet columnResults = mock(ResultSet.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(checkTableExistStatement);
+    when(connection.createStatement()).thenReturn(checkTableExistStatement); // 设置createStatement返回模拟的Statement
     when(connection.getMetaData()).thenReturn(metadata);
     when(primaryKeyResults.next()).thenReturn(true).thenReturn(true).thenReturn(false);
     when(primaryKeyResults.getString(JDBC_COL_COLUMN_NAME)).thenReturn("pk1").thenReturn("pk2");
@@ -4697,9 +4697,9 @@ public class JdbcAdminTest {
     assertThat(actual.getPartitionKeyNames()).hasSameElementsAs(ImmutableSet.of("pk1", "pk2"));
     assertThat(actual.getColumnDataTypes()).containsExactlyEntriesOf(expectedColumns);
     if (rdbEngine == RdbEngine.MYSQL) {
-      verify(connection, never()).setReadOnly(anyBoolean());
+      verify(connection, never()).setReadOnly(anyBoolean()); // 验证从未调用setReadOnly方法
     } else {
-      verify(connection).setReadOnly(true);
+      verify(connection).setReadOnly(true); // 验证调用了setReadOnly(true)方法
     }
     verify(rdbEngineStrategy)
         .getDataTypeForScalarDb(
@@ -4727,10 +4727,10 @@ public class JdbcAdminTest {
             eq(DataType.FLOAT));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getImportTableMetadata_PrimaryKeyNotExistsForX_ShouldThrowExecutionException()
       throws SQLException {
-    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) {
+    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) { // 遍历所有支持的数据库引擎
       if (!rdbEngine.equals(RdbEngine.SQLITE)) {
         getImportTableMetadata_PrimaryKeyNotExistsForX_ShouldThrowIllegalStateException(
             rdbEngine, prepareSqlForTableCheck(rdbEngine, NAMESPACE, TABLE));
@@ -4738,10 +4738,10 @@ public class JdbcAdminTest {
     }
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getImportTableMetadata_WithNonExistingTableForX_ShouldThrowIllegalArgumentException()
       throws SQLException {
-    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) {
+    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) { // 遍历所有支持的数据库引擎
       if (!rdbEngine.equals(RdbEngine.SQLITE)) {
         getImportTableMetadata_WithNonExistingTableForX_ShouldThrowIllegalArgumentException(
             rdbEngine, prepareSqlForTableCheck(rdbEngine, NAMESPACE, TABLE));
@@ -4753,17 +4753,17 @@ public class JdbcAdminTest {
       RdbEngine rdbEngine, String expectedCheckTableExistStatement) throws SQLException {
     // Arrange
     Statement checkTableExistStatement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(checkTableExistStatement);
+    when(connection.createStatement()).thenReturn(checkTableExistStatement); // 设置createStatement返回模拟的Statement
     when(dataSource.getConnection()).thenReturn(connection);
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
-    SQLException sqlException = mock(SQLException.class);
-    mockUndefinedTableError(rdbEngine, sqlException);
-    when(checkTableExistStatement.execute(any())).thenThrow(sqlException);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
+    SQLException sqlException = mock(SQLException.class); // 创建SQLException的mock对象
+    mockUndefinedTableError(rdbEngine, sqlException); // 设置模拟的表不存在错误
+    when(checkTableExistStatement.execute(any())).thenThrow(sqlException); // 抛出表不存在异常
 
     // Act Assert
     assertThatThrownBy(() -> admin.getImportTableMetadata(NAMESPACE, TABLE, Collections.emptyMap()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class); // 验证异常类型
     verify(
             checkTableExistStatement,
             description("database engine specific test failed: " + rdbEngine))
@@ -4777,7 +4777,7 @@ public class JdbcAdminTest {
     DatabaseMetaData metadata = mock(DatabaseMetaData.class);
     ResultSet primaryKeyResults = mock(ResultSet.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(checkTableExistStatement);
+    when(connection.createStatement()).thenReturn(checkTableExistStatement); // 设置createStatement返回模拟的Statement
     when(connection.getMetaData()).thenReturn(metadata);
     when(primaryKeyResults.next()).thenReturn(false);
     RdbEngineStrategy rdbEngineStrategy = getRdbEngineStrategy(rdbEngine);
@@ -4787,7 +4787,7 @@ public class JdbcAdminTest {
       when(metadata.getPrimaryKeys(null, NAMESPACE, TABLE)).thenReturn(primaryKeyResults);
     }
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
     String description = "database engine specific test failed: " + rdbEngine;
 
     // Act
@@ -4801,10 +4801,10 @@ public class JdbcAdminTest {
     assertThat(thrown).as(description).isInstanceOf(IllegalStateException.class);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getImportTableMetadata_UnsupportedDataTypeGivenForX_ShouldThrowExecutionException()
       throws SQLException {
-    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) {
+    for (RdbEngine rdbEngine : RDB_ENGINES.keySet()) { // 遍历所有支持的数据库引擎
       if (!rdbEngine.equals(RdbEngine.SQLITE)) {
         getImportTableMetadata_UnsupportedDataTypeGivenForX_ShouldThrowExecutionException(
             rdbEngine, prepareSqlForTableCheck(rdbEngine, NAMESPACE, TABLE));
@@ -4820,7 +4820,7 @@ public class JdbcAdminTest {
     ResultSet primaryKeyResults = mock(ResultSet.class);
     ResultSet columnResults = mock(ResultSet.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(checkTableExistStatement);
+    when(connection.createStatement()).thenReturn(checkTableExistStatement); // 设置createStatement返回模拟的Statement
     when(connection.getMetaData()).thenReturn(metadata);
     when(primaryKeyResults.next()).thenReturn(true).thenReturn(false);
     when(primaryKeyResults.getString(JDBC_COL_COLUMN_NAME)).thenReturn("pk1");
@@ -4840,7 +4840,7 @@ public class JdbcAdminTest {
       when(metadata.getColumns(null, NAMESPACE, TABLE, "%")).thenReturn(columnResults);
     }
 
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
     String description = "database engine specific test failed: " + rdbEngine;
 
     // Act
@@ -4851,10 +4851,10 @@ public class JdbcAdminTest {
     // Assert
     verify(checkTableExistStatement, description(description))
         .execute(expectedCheckTableExistStatement);
-    assertThat(thrown).as(description).isInstanceOf(IllegalArgumentException.class);
+    assertThat(thrown).as(description).isInstanceOf(IllegalArgumentException.class); // 验证异常类型
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(
       value = RdbEngine.class,
       mode = Mode.EXCLUDE,
@@ -4868,7 +4868,7 @@ public class JdbcAdminTest {
 
     when(dataSource.getConnection()).thenReturn(connection);
     Statement mockStatement = mock(Statement.class);
-    when(connection.createStatement()).thenReturn(mockStatement);
+    when(connection.createStatement()).thenReturn(mockStatement); // 设置createStatement返回模拟的Statement
     TableMetadata importedTableMetadata = mock(TableMetadata.class);
     doReturn(importedTableMetadata)
         .when(adminSpy)
@@ -4890,7 +4890,7 @@ public class JdbcAdminTest {
         .addTableMetadata(connection, NAMESPACE, TABLE, importedTableMetadata, true, false);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void importTable_ForSQLite_ShouldThrowUnsupportedOperationException() {
     // Arrange
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.SQLITE);
@@ -4911,7 +4911,7 @@ public class JdbcAdminTest {
             .append(" FROM ")
             .append(rdbEngineStrategy.encloseFullTableName(namespace, table));
 
-    switch (rdbEngine) {
+    switch (rdbEngine) { // 根据不同的数据库引擎类型设置不同的错误码
       case ORACLE:
         sql.append(" FETCH FIRST 1 ROWS ONLY");
         break;
@@ -4932,7 +4932,7 @@ public class JdbcAdminTest {
     return engine;
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_forMysql_shouldCreateNamespaceIfNotExistsAndUpsertMetadata()
       throws ExecutionException, SQLException {
     repairNamespace_forX_shouldWorkProperly(
@@ -4946,7 +4946,7 @@ public class JdbcAdminTest {
         "INSERT INTO `" + METADATA_SCHEMA + "`.`namespaces` VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_forPostgresql_shouldCreateNamespaceIfNotExistsAndUpsertMetadata()
       throws ExecutionException, SQLException {
     repairNamespace_forX_shouldWorkProperly(
@@ -4960,7 +4960,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_forSqlServer_shouldCreateNamespaceIfNotExistsAndUpsertMetadata()
       throws ExecutionException, SQLException {
     repairNamespace_forX_shouldWorkProperly(
@@ -4974,7 +4974,7 @@ public class JdbcAdminTest {
         "INSERT INTO [" + METADATA_SCHEMA + "].[namespaces] VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_forOracle_shouldCreateNamespaceIfNotExistsAndUpsertMetadata()
       throws ExecutionException, SQLException {
     repairNamespace_forX_shouldWorkProperly(
@@ -4992,7 +4992,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_forDb2_shouldCreateNamespaceIfNotExistsAndUpsertMetadata()
       throws ExecutionException, SQLException {
     repairNamespace_forX_shouldWorkProperly(
@@ -5006,7 +5006,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_forSqlite_shouldUpsertNamespaceMetadata()
       throws SQLException, ExecutionException {
     repairNamespace_forX_shouldWorkProperly(
@@ -5029,44 +5029,44 @@ public class JdbcAdminTest {
       String insertNamespaceSql)
       throws SQLException, ExecutionException {
     // Arrange
-    String namespace = "my_ns";
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    String namespace = "my_ns"; // 测试用的命名空间名称
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     List<Statement> mockedCreateSchemaIfNotExistsStatements = new ArrayList<>();
     for (int i = 0; i < createSchemaIfNotExistsSqls.size(); i++) {
       mockedCreateSchemaIfNotExistsStatements.add(mock(Statement.class));
     }
 
-    Statement mockedNamespacesTableExistsStatement = mock(Statement.class);
-    SQLException sqlException = mock(SQLException.class);
-    mockUndefinedTableError(rdbEngine, sqlException);
-    when(mockedNamespacesTableExistsStatement.execute(namespacesTableExistsSql))
-        .thenThrow(sqlException);
+    Statement mockedNamespacesTableExistsStatement = mock(Statement.class); // 创建mock的Statement用于检查命名空间表是否存在
+    SQLException sqlException = mock(SQLException.class); // 创建SQLException的mock对象
+    mockUndefinedTableError(rdbEngine, sqlException); // 设置模拟的表不存在错误
+    when(mockedNamespacesTableExistsStatement.execute(namespacesTableExistsSql)) // 设置execute方法抛出SQLException
+        .thenThrow(sqlException); // 抛出表不存在异常
 
-    List<Statement> mockedCreateMetadataSchemaStatements = new ArrayList<>();
+    List<Statement> mockedCreateMetadataSchemaStatements = new ArrayList<>(); // 创建模拟的Statement列表用于创建元数据schema
     for (int i = 0; i < createMetadataSchemaSqls.size(); i++) {
       mockedCreateMetadataSchemaStatements.add(mock(Statement.class));
     }
 
-    Statement mockedCreateNamespacesTableStatement = mock(Statement.class);
+    Statement mockedCreateNamespacesTableStatement = mock(Statement.class); // 创建mock的Statement用于创建命名空间表
 
     List<Statement> statementsMock =
         ImmutableList.<Statement>builder()
             .addAll(mockedCreateSchemaIfNotExistsStatements)
-            .addAll(mockedCreateMetadataSchemaStatements)
-            .add(mockedNamespacesTableExistsStatement)
-            .add(mockedCreateNamespacesTableStatement)
-            .build();
+            .addAll(mockedCreateMetadataSchemaStatements) // 添加创建元数据schema的Statement
+            .add(mockedNamespacesTableExistsStatement) // 添加检查命名空间表存在的Statement
+            .add(mockedCreateNamespacesTableStatement) // 添加创建命名空间表的Statement
+            .build(); // 构建对象
 
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             statementsMock.get(0),
             statementsMock.subList(1, statementsMock.size()).toArray(new Statement[0]));
 
-    PreparedStatement mockedInsertNamespaceStatement1 = mock(PreparedStatement.class);
-    PreparedStatement mockedInsertNamespaceStatement2 = mock(PreparedStatement.class);
-    when(connection.prepareStatement(insertNamespaceSql))
-        .thenReturn(mockedInsertNamespaceStatement1, mockedInsertNamespaceStatement2);
+    PreparedStatement mockedInsertNamespaceStatement1 = mock(PreparedStatement.class); // 创建mock的PreparedStatement用于插入元数据schema
+    PreparedStatement mockedInsertNamespaceStatement2 = mock(PreparedStatement.class); // 创建mock的PreparedStatement用于插入命名空间
+    when(connection.prepareStatement(insertNamespaceSql)) // 设置prepareStatement返回模拟的PreparedStatement
+        .thenReturn(mockedInsertNamespaceStatement1, mockedInsertNamespaceStatement2); // 依次返回两个PreparedStatement
     when(dataSource.getConnection()).thenReturn(connection);
 
     // Act
@@ -5078,17 +5078,17 @@ public class JdbcAdminTest {
           .execute(createSchemaIfNotExistsSqls.get(i));
     }
     for (int i = 0; i < createMetadataSchemaSqls.size(); i++) {
-      verify(mockedCreateMetadataSchemaStatements.get(i)).execute(createMetadataSchemaSqls.get(i));
+      verify(mockedCreateMetadataSchemaStatements.get(i)).execute(createMetadataSchemaSqls.get(i)); // 验证执行了对应的SQL语句
     }
-    verify(mockedNamespacesTableExistsStatement).execute(namespacesTableExistsSql);
-    verify(mockedCreateNamespacesTableStatement).execute(createNamespacesTableSql);
-    verify(mockedInsertNamespaceStatement1).setString(1, METADATA_SCHEMA);
-    verify(mockedInsertNamespaceStatement2).setString(1, namespace);
-    verify(mockedInsertNamespaceStatement1).execute();
-    verify(mockedInsertNamespaceStatement2).execute();
+    verify(mockedNamespacesTableExistsStatement).execute(namespacesTableExistsSql); // 验证执行了检查命名空间表存在的SQL
+    verify(mockedCreateNamespacesTableStatement).execute(createNamespacesTableSql); // 验证执行了创建命名空间表的SQL
+    verify(mockedInsertNamespaceStatement1).setString(1, METADATA_SCHEMA); // 验证设置了元数据schema名称
+    verify(mockedInsertNamespaceStatement2).setString(1, namespace); // 验证设置了命名空间名称
+    verify(mockedInsertNamespaceStatement1).execute(); // 验证执行了插入元数据schema的SQL
+    verify(mockedInsertNamespaceStatement2).execute(); // 验证执行了插入命名空间的SQL
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void repairNamespace_ForSqlite_withInvalidNamespaceName_ShouldThrowExecutionException() {
     // Arrange
     String namespace = "my$ns"; // contains namespace separator
@@ -5098,10 +5098,10 @@ public class JdbcAdminTest {
     // Act
     // Assert
     assertThatThrownBy(() -> admin.repairNamespace(namespace, Collections.emptyMap()))
-        .isInstanceOf(IllegalArgumentException.class);
+        .isInstanceOf(IllegalArgumentException.class); // 验证异常类型
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_ForMysql_ShouldInsertAllNamespacesFromMetadataTable()
       throws SQLException, ExecutionException {
     upgrade_ForX_ShouldInsertAllNamespacesFromMetadataTable(
@@ -5116,7 +5116,7 @@ public class JdbcAdminTest {
         "INSERT INTO `" + METADATA_SCHEMA + "`.`namespaces` VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_ForPosgresql_ShouldInsertAllNamespacesFromMetadataTable()
       throws SQLException, ExecutionException {
     upgrade_ForX_ShouldInsertAllNamespacesFromMetadataTable(
@@ -5131,7 +5131,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_ForOracle_ShouldInsertAllNamespacesFromMetadataTable()
       throws SQLException, ExecutionException {
     upgrade_ForX_ShouldInsertAllNamespacesFromMetadataTable(
@@ -5148,7 +5148,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_ForSqlServer_ShouldInsertAllNamespacesFromMetadataTable()
       throws SQLException, ExecutionException {
     upgrade_ForX_ShouldInsertAllNamespacesFromMetadataTable(
@@ -5163,7 +5163,7 @@ public class JdbcAdminTest {
         "INSERT INTO [" + METADATA_SCHEMA + "].[namespaces] VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_ForSqlite_ShouldInsertAllNamespacesFromMetadataTable()
       throws SQLException, ExecutionException {
     upgrade_ForX_ShouldInsertAllNamespacesFromMetadataTable(
@@ -5178,7 +5178,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "$namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_ForDb2_ShouldInsertAllNamespacesFromMetadataTable()
       throws SQLException, ExecutionException {
     upgrade_ForX_ShouldInsertAllNamespacesFromMetadataTable(
@@ -5223,19 +5223,19 @@ public class JdbcAdminTest {
             .addAll(createMetadataNamespaceStatementsMock)
             .add(namespacesTableExistsStatementMock)
             .add(createNamespaceTableStatementMock)
-            .build();
+            .build(); // 构建对象
 
     // Prepare calls
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(
             statementsMock.get(0),
             statementsMock.subList(1, statementsMock.size()).toArray(new Statement[0]));
     Connection connection2 = mock(Connection.class);
     when(dataSource.getConnection()).thenReturn(connection, connection2);
 
-    SQLException sqlException = mock(SQLException.class);
-    mockUndefinedTableError(rdbEngine, sqlException);
-    when(namespacesTableExistsStatementMock.execute(anyString())).thenThrow(sqlException);
+    SQLException sqlException = mock(SQLException.class); // 创建SQLException的mock对象
+    mockUndefinedTableError(rdbEngine, sqlException); // 设置模拟的表不存在错误
+    when(namespacesTableExistsStatementMock.execute(anyString())).thenThrow(sqlException); // 抛出表不存在异常
 
     ResultSet resultSet1 =
         mockResultSet(
@@ -5243,7 +5243,7 @@ public class JdbcAdminTest {
             new SelectFullTableNameFromMetadataTableResultSetMocker.Row("ns1.tbl2"),
             new SelectFullTableNameFromMetadataTableResultSetMocker.Row("ns2.tbl3"));
     when(getTableMetadataNamespacesStatementMock.executeQuery(anyString())).thenReturn(resultSet1);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.upgrade(Collections.emptyMap());
@@ -5276,7 +5276,7 @@ public class JdbcAdminTest {
     return statements;
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_WithRegularAndVirtualTables_ShouldInsertAllNamespaces() throws Exception {
     // Arrange
     when(dataSource.getConnection()).thenReturn(connection);
@@ -5310,7 +5310,7 @@ public class JdbcAdminTest {
         .upsertIntoNamespacesTable(eq(connection), anyString());
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_WithOnlyVirtualTables_ShouldInsertVirtualTableNamespaces() throws Exception {
     // Arrange
     when(dataSource.getConnection()).thenReturn(connection);
@@ -5343,7 +5343,7 @@ public class JdbcAdminTest {
         .upsertIntoNamespacesTable(eq(connection), anyString());
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_WithNoTables_ShouldNotInsertAnyNamespaces() throws Exception {
     // Arrange
     when(dataSource.getConnection()).thenReturn(connection);
@@ -5372,14 +5372,14 @@ public class JdbcAdminTest {
         .upsertIntoNamespacesTable(any(Connection.class), anyString());
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void upgrade_SQLExceptionThrown_ShouldThrowExecutionException() throws Exception {
     // Arrange
     when(dataSource.getConnection()).thenReturn(connection);
 
     SQLException sqlException = new SQLException("Table metadata error");
     when(tableMetadataService.getNamespaceNamesOfExistingTables(connection))
-        .thenThrow(sqlException);
+        .thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -5390,14 +5390,14 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(value = RdbEngine.class)
   public void upsertIntoNamespacesTable_ForNonExistingNamespace_ShouldInsertNamespacesMetadata(
       RdbEngine rdbEngine) throws SQLException {
     // Arrange
     PreparedStatement insertStatement = mock(PreparedStatement.class);
     when(connection.prepareStatement(anyString())).thenReturn(insertStatement);
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.upsertIntoNamespacesTable(connection, NAMESPACE);
@@ -5414,7 +5414,7 @@ public class JdbcAdminTest {
     verify(insertStatement).execute();
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(value = RdbEngine.class)
   public void upsertIntoNamespacesTable_ForExistingNamespace_ShouldNotThrowException(
       RdbEngine rdbEngine) throws SQLException {
@@ -5422,7 +5422,7 @@ public class JdbcAdminTest {
     PreparedStatement insertStatement = mock(PreparedStatement.class);
     when(connection.prepareStatement(anyString())).thenReturn(insertStatement);
     doThrow(prepareDuplicatedKeyException(rdbEngine)).when(insertStatement).execute();
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     admin.upsertIntoNamespacesTable(connection, NAMESPACE);
@@ -5439,7 +5439,7 @@ public class JdbcAdminTest {
     verify(insertStatement).execute();
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createNamespaceTableIfNotExists_forMysql_shouldCreateMetadataSchemaAndNamespacesTableIfNotExists()
           throws ExecutionException, SQLException {
@@ -5452,7 +5452,7 @@ public class JdbcAdminTest {
         "INSERT INTO `" + METADATA_SCHEMA + "`.`namespaces` VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createNamespaceTableIfNotExists_forPosgresql_shouldCreateMetadataSchemaAndNamespacesTableIfNotExists()
           throws ExecutionException, SQLException {
@@ -5465,7 +5465,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createNamespaceTableIfNotExists_forSqlServer_shouldCreateMetadataSchemaAndNamespacesTableIfNotExists()
           throws ExecutionException, SQLException {
@@ -5478,7 +5478,7 @@ public class JdbcAdminTest {
         "INSERT INTO [" + METADATA_SCHEMA + "].[namespaces] VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createNamespaceTableIfNotExists_forOracle_shouldCreateMetadataSchemaAndNamespacesTableIfNotExists()
           throws ExecutionException, SQLException {
@@ -5491,7 +5491,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "\".\"namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createNamespaceTableIfNotExists_forSqlite_shouldCreateMetadataSchemaAndNamespacesTableIfNotExists()
           throws ExecutionException, SQLException {
@@ -5504,7 +5504,7 @@ public class JdbcAdminTest {
         "INSERT INTO \"" + METADATA_SCHEMA + "$namespaces\" VALUES (?)");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void
       createNamespaceTableIfNotExists_forDb2_shouldCreateMetadataSchemaAndNamespacesTableIfNotExists()
           throws ExecutionException, SQLException {
@@ -5525,36 +5525,36 @@ public class JdbcAdminTest {
           String insertNamespaceSql)
           throws SQLException, ExecutionException {
     // Arrange
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
-    Statement mockedNamespacesTableExistsStatement = mock(Statement.class);
-    SQLException sqlException = mock(SQLException.class);
-    mockUndefinedTableError(rdbEngine, sqlException);
-    when(mockedNamespacesTableExistsStatement.execute(namespacesTableExistsSql))
-        .thenThrow(sqlException);
+    Statement mockedNamespacesTableExistsStatement = mock(Statement.class); // 创建mock的Statement用于检查命名空间表是否存在
+    SQLException sqlException = mock(SQLException.class); // 创建SQLException的mock对象
+    mockUndefinedTableError(rdbEngine, sqlException); // 设置模拟的表不存在错误
+    when(mockedNamespacesTableExistsStatement.execute(namespacesTableExistsSql)) // 设置execute方法抛出SQLException
+        .thenThrow(sqlException); // 抛出表不存在异常
 
-    Statement mockedCreateNamespacesTableStatement = mock(Statement.class);
+    Statement mockedCreateNamespacesTableStatement = mock(Statement.class); // 创建mock的Statement用于创建命名空间表
 
-    when(connection.createStatement())
+    when(connection.createStatement()) // 设置createStatement返回模拟的Statement
         .thenReturn(mockedNamespacesTableExistsStatement, mockedCreateNamespacesTableStatement);
 
     PreparedStatement mockedInsertNamespaceStatement = mock(PreparedStatement.class);
-    when(connection.prepareStatement(insertNamespaceSql))
+    when(connection.prepareStatement(insertNamespaceSql)) // 设置prepareStatement返回模拟的PreparedStatement
         .thenReturn(mockedInsertNamespaceStatement);
 
     // Act
     admin.createNamespacesTableIfNotExists(connection);
 
     // Assert
-    verify(mockedNamespacesTableExistsStatement).execute(namespacesTableExistsSql);
-    verify(mockedCreateNamespacesTableStatement).execute(createNamespacesTableSql);
+    verify(mockedNamespacesTableExistsStatement).execute(namespacesTableExistsSql); // 验证执行了检查命名空间表存在的SQL
+    verify(mockedCreateNamespacesTableStatement).execute(createNamespacesTableSql); // 验证执行了创建命名空间表的SQL
     verify(mockedInsertNamespaceStatement).setString(1, METADATA_SCHEMA);
     verify(mockedInsertNamespaceStatement).execute();
   }
 
   private SQLException prepareDuplicatedKeyException(RdbEngine rdbEngine) {
     SQLException duplicateKeyException;
-    switch (rdbEngine) {
+    switch (rdbEngine) { // 根据不同的数据库引擎类型设置不同的错误码
       case SQL_SERVER:
       case MYSQL:
       case ORACLE:
@@ -5578,12 +5578,12 @@ public class JdbcAdminTest {
         when(duplicateKeyException.getErrorCode()).thenReturn(-803);
         break;
       default:
-        throw new AssertionError("Unsupported rdbEngine " + rdbEngine);
+        throw new AssertionError("Unsupported rdbEngine " + rdbEngine); // 抛出断言错误表示不支持的数据库引擎
     }
     return duplicateKeyException;
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(value = RdbEngine.class)
   public void upsertIntoNamespacesTable_ForNonDuplicatedKeyException_ShouldThrowSqlException(
       RdbEngine rdbEngine) throws SQLException {
@@ -5600,7 +5600,7 @@ public class JdbcAdminTest {
       when(anySqlException.getSQLState()).thenReturn("foo");
     }
     doThrow(anySqlException).when(insertStatement).execute();
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
 
     // Act
     assertThatThrownBy(() -> admin.upsertIntoNamespacesTable(connection, NAMESPACE))
@@ -5618,7 +5618,7 @@ public class JdbcAdminTest {
     verify(insertStatement).execute();
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void hasDifferentClusteringOrders_GivenOnlyAscOrders_ShouldReturnFalse() {
     // Arrange
     TableMetadata metadata =
@@ -5630,14 +5630,14 @@ public class JdbcAdminTest {
             .addColumn("ck1", DataType.INT)
             .addColumn("ck2", DataType.INT)
             .addColumn("value", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     // Act
     // Assert
     assertThat(hasDifferentClusteringOrders(metadata)).isFalse();
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void hasDifferentClusteringOrders_GivenOnlyDescOrders_ShouldReturnFalse() {
     // Arrange
     TableMetadata metadata =
@@ -5649,14 +5649,14 @@ public class JdbcAdminTest {
             .addColumn("ck1", DataType.INT)
             .addColumn("ck2", DataType.INT)
             .addColumn("value", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     // Act
     // Assert
     assertThat(hasDifferentClusteringOrders(metadata)).isFalse();
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void hasDifferentClusteringOrders_GivenBothAscAndDescOrders_ShouldReturnTrue() {
     // Arrange
     TableMetadata metadata1 =
@@ -5668,7 +5668,7 @@ public class JdbcAdminTest {
             .addColumn("ck1", DataType.INT)
             .addColumn("ck2", DataType.INT)
             .addColumn("value", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
     TableMetadata metadata2 =
         TableMetadata.newBuilder()
             .addPartitionKey("pk")
@@ -5678,7 +5678,7 @@ public class JdbcAdminTest {
             .addColumn("ck1", DataType.INT)
             .addColumn("ck2", DataType.INT)
             .addColumn("value", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     // Act
     // Assert
@@ -5686,26 +5686,26 @@ public class JdbcAdminTest {
     assertThat(hasDifferentClusteringOrders(metadata2)).isTrue();
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void
       createTableInternal_Db2_WithBlobColumnAsKeyOrIndex_ShouldThrowUnsupportedOperationException() {
     // Arrange
     TableMetadata metadata1 =
-        TableMetadata.newBuilder().addPartitionKey("pk").addColumn("pk", DataType.BLOB).build();
+        TableMetadata.newBuilder().addPartitionKey("pk").addColumn("pk", DataType.BLOB).build(); // 构建对象
     TableMetadata metadata2 =
         TableMetadata.newBuilder()
             .addPartitionKey("pk")
             .addClusteringKey("ck")
             .addColumn("pk", DataType.INT)
             .addColumn("ck", DataType.BLOB)
-            .build();
+            .build(); // 构建对象
     TableMetadata metadata3 =
         TableMetadata.newBuilder()
             .addPartitionKey("pk")
             .addColumn("pk", DataType.INT)
             .addColumn("col", DataType.BLOB)
             .addSecondaryIndex("col")
-            .build();
+            .build(); // 构建对象
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.DB2);
 
     // Act Assert
@@ -5720,28 +5720,28 @@ public class JdbcAdminTest {
         .hasMessageContainingAll("BLOB", "index");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void createIndex_Db2_WithBlobColumnAsKeyOrIndex_ShouldThrowUnsupportedOperationException()
       throws SQLException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "my_tbl";
     String indexColumn = "index_col";
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.DB2);
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "pk", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 indexColumn, DataType.BLOB.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
     Statement statement = mock(Statement.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     // Act Assert
     assertThatThrownBy(
@@ -5750,26 +5750,26 @@ public class JdbcAdminTest {
         .hasMessageContainingAll("BLOB", "index");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void
       createTableInternal_Oracle_WithBlobColumnAsKeyOrIndex_ShouldThrowUnsupportedOperationException() {
     // Arrange
     TableMetadata metadata1 =
-        TableMetadata.newBuilder().addPartitionKey("pk").addColumn("pk", DataType.BLOB).build();
+        TableMetadata.newBuilder().addPartitionKey("pk").addColumn("pk", DataType.BLOB).build(); // 构建对象
     TableMetadata metadata2 =
         TableMetadata.newBuilder()
             .addPartitionKey("pk")
             .addClusteringKey("ck")
             .addColumn("pk", DataType.INT)
             .addColumn("ck", DataType.BLOB)
-            .build();
+            .build(); // 构建对象
     TableMetadata metadata3 =
         TableMetadata.newBuilder()
             .addPartitionKey("pk")
             .addColumn("pk", DataType.INT)
             .addColumn("col", DataType.BLOB)
             .addSecondaryIndex("col")
-            .build();
+            .build(); // 构建对象
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.ORACLE);
 
     // Act Assert
@@ -5784,28 +5784,28 @@ public class JdbcAdminTest {
         .hasMessageContainingAll("BLOB", "index");
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   void createIndex_Oracle_WithBlobColumnAsKeyOrIndex_ShouldThrowUnsupportedOperationException()
       throws SQLException {
     // Arrange
-    String namespace = "my_ns";
+    String namespace = "my_ns"; // 测试用的命名空间名称
     String table = "my_tbl";
     String indexColumn = "index_col";
     JdbcAdmin admin = createJdbcAdminFor(RdbEngine.ORACLE);
 
-    PreparedStatement selectStatement = mock(PreparedStatement.class);
+    PreparedStatement selectStatement = mock(PreparedStatement.class); // 创建PreparedStatement的mock对象
     ResultSet resultSet =
         mockResultSet(
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 "pk", DataType.BOOLEAN.toString(), "PARTITION", null, false),
-            new SelectAllFromMetadataTableResultSetMocker.Row(
+            new SelectAllFromMetadataTableResultSetMocker.Row( // 设置ResultSet.next()方法的行为，返回模拟的行数据
                 indexColumn, DataType.BLOB.toString(), null, null, false));
     when(selectStatement.executeQuery()).thenReturn(resultSet);
     when(connection.prepareStatement(any())).thenReturn(selectStatement);
     Statement statement = mock(Statement.class);
 
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     // Act Assert
     assertThatThrownBy(
@@ -5815,15 +5815,15 @@ public class JdbcAdminTest {
   }
 
   @SuppressFBWarnings("SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE")
-  @Test
+  @Test // JUnit5测试方法注解
   public void createVirtualTable_WithInnerJoin_ShouldCreateViewWithInnerJoin() throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     VirtualTableJoinType joinType = VirtualTableJoinType.INNER;
 
     TableMetadata leftSourceTableMetadata =
@@ -5833,7 +5833,7 @@ public class JdbcAdminTest {
             .addColumn("pk1", DataType.INT)
             .addColumn("ck1", DataType.TEXT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
@@ -5842,7 +5842,7 @@ public class JdbcAdminTest {
             .addColumn("pk1", DataType.INT)
             .addColumn("ck1", DataType.TEXT)
             .addColumn("col2", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(
             any(Connection.class), eq(leftSourceNamespace), eq(leftSourceTable)))
@@ -5853,7 +5853,7 @@ public class JdbcAdminTest {
 
     Statement statement = mock(Statement.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
     doNothing()
         .when(virtualTableMetadataService)
         .createVirtualTablesTableIfNotExists(any(Connection.class));
@@ -5941,16 +5941,16 @@ public class JdbcAdminTest {
   }
 
   @SuppressFBWarnings("SQL_NONCONSTANT_STRING_PASSED_TO_EXECUTE")
-  @Test
+  @Test // JUnit5测试方法注解
   public void createVirtualTable_WithLeftOuterJoin_ShouldCreateViewWithLeftOuterJoin()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     VirtualTableJoinType joinType = VirtualTableJoinType.LEFT_OUTER;
 
     TableMetadata leftSourceTableMetadata =
@@ -5960,7 +5960,7 @@ public class JdbcAdminTest {
             .addColumn("pk1", DataType.INT)
             .addColumn("ck1", DataType.TEXT)
             .addColumn("col1", DataType.INT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
@@ -5969,7 +5969,7 @@ public class JdbcAdminTest {
             .addColumn("pk1", DataType.INT)
             .addColumn("ck1", DataType.TEXT)
             .addColumn("col2", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(
             any(Connection.class), eq(leftSourceNamespace), eq(leftSourceTable)))
@@ -5980,7 +5980,7 @@ public class JdbcAdminTest {
 
     Statement statement = mock(Statement.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
     doNothing()
         .when(virtualTableMetadataService)
         .createVirtualTablesTableIfNotExists(any(Connection.class));
@@ -6067,21 +6067,21 @@ public class JdbcAdminTest {
             eq(""));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void createVirtualTable_SQLExceptionThrown_ShouldThrowExecutionException()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
-    String leftSourceNamespace = "ns";
-    String leftSourceTable = "left_table";
-    String rightSourceNamespace = "ns";
-    String rightSourceTable = "right_table";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
+    String leftSourceNamespace = "ns"; // 左源表的命名空间
+    String leftSourceTable = "left_table"; // 左源表的名称
+    String rightSourceNamespace = "ns"; // 右源表的命名空间
+    String rightSourceTable = "right_table"; // 右源表的名称
     VirtualTableJoinType joinType = VirtualTableJoinType.INNER;
 
     Statement statement = mock(Statement.class);
     when(dataSource.getConnection()).thenReturn(connection);
-    when(connection.createStatement()).thenReturn(statement);
+    when(connection.createStatement()).thenReturn(statement); // 设置createStatement返回模拟的Statement
 
     TableMetadata leftSourceTableMetadata =
         TableMetadata.newBuilder()
@@ -6090,7 +6090,7 @@ public class JdbcAdminTest {
             .addColumn("pk1", DataType.TEXT)
             .addColumn("ck1", DataType.TEXT)
             .addColumn("col1", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     TableMetadata rightSourceTableMetadata =
         TableMetadata.newBuilder()
@@ -6099,7 +6099,7 @@ public class JdbcAdminTest {
             .addColumn("pk1", DataType.TEXT)
             .addColumn("ck1", DataType.TEXT)
             .addColumn("col2", DataType.TEXT)
-            .build();
+            .build(); // 构建对象
 
     when(tableMetadataService.getTableMetadata(
             any(Connection.class), eq(leftSourceNamespace), eq(leftSourceTable)))
@@ -6109,7 +6109,7 @@ public class JdbcAdminTest {
         .thenReturn(rightSourceTableMetadata);
 
     SQLException sqlException = new SQLException("SQL error occurred");
-    when(statement.execute(anyString())).thenThrow(sqlException);
+    when(statement.execute(anyString())).thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -6129,12 +6129,12 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getVirtualTableInfo_VirtualTableExists_ShouldReturnVirtualTableInfo()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
@@ -6155,12 +6155,12 @@ public class JdbcAdminTest {
         .getVirtualTableInfo(eq(connection), eq(namespace), eq(table));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getVirtualTableInfo_VirtualTableDoesNotExist_ShouldReturnEmptyOptional()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
@@ -6178,19 +6178,19 @@ public class JdbcAdminTest {
         .getVirtualTableInfo(eq(connection), eq(namespace), eq(table));
   }
 
-  @Test
+  @Test // JUnit5测试方法注解
   public void getVirtualTableInfo_SQLExceptionThrown_ShouldThrowExecutionException()
       throws Exception {
     // Arrange
-    String namespace = "ns";
-    String table = "vtable";
+    String namespace = "ns"; // 测试用的命名空间名称
+    String table = "vtable"; // 测试用的虚拟表名称
 
     when(dataSource.getConnection()).thenReturn(connection);
 
     SQLException sqlException = new SQLException("SQL error occurred");
 
     when(virtualTableMetadataService.getVirtualTableInfo(connection, namespace, table))
-        .thenThrow(sqlException);
+        .thenThrow(sqlException); // 抛出表不存在异常
 
     JdbcAdmin admin = createJdbcAdmin();
 
@@ -6200,13 +6200,13 @@ public class JdbcAdminTest {
         .hasCause(sqlException);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   void getStorageInfo_WithRepeatableReadIsolationLevel_ShouldReturnCorrectInfo(RdbEngine rdbEngine)
       throws Exception {
     // Arrange
     int isolationLevel = Connection.TRANSACTION_REPEATABLE_READ;
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
     when(dataSource.getConnection()).thenReturn(connection);
     when(connection.getTransactionIsolation()).thenReturn(isolationLevel);
 
@@ -6227,13 +6227,13 @@ public class JdbcAdminTest {
         .isEqualTo(expectedConsistentVirtualTableReadGuaranteed);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   void getStorageInfo_WithReadCommittedIsolationLevel_ShouldReturnCorrectInfo(RdbEngine rdbEngine)
       throws Exception {
     // Arrange
     int isolationLevel = Connection.TRANSACTION_READ_COMMITTED;
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
     when(dataSource.getConnection()).thenReturn(connection);
     when(connection.getTransactionIsolation()).thenReturn(isolationLevel);
 
@@ -6254,13 +6254,13 @@ public class JdbcAdminTest {
         .isEqualTo(expectedConsistentVirtualTableReadGuaranteed);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   void getStorageInfo_WithSerializableIsolationLevel_ShouldReturnCorrectInfo(RdbEngine rdbEngine)
       throws Exception {
     // Arrange
     int isolationLevel = Connection.TRANSACTION_SERIALIZABLE;
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
     when(dataSource.getConnection()).thenReturn(connection);
     when(connection.getTransactionIsolation()).thenReturn(isolationLevel);
 
@@ -6281,12 +6281,12 @@ public class JdbcAdminTest {
         .isEqualTo(expectedConsistentVirtualTableReadGuaranteed);
   }
 
-  @ParameterizedTest
+  @ParameterizedTest // JUnit5参数化测试注解
   @EnumSource(RdbEngine.class)
   void getStorageInfo_SQLExceptionThrown_ShouldThrowExecutionException(RdbEngine rdbEngine)
       throws Exception {
     // Arrange
-    JdbcAdmin admin = createJdbcAdminFor(rdbEngine);
+    JdbcAdmin admin = createJdbcAdminFor(rdbEngine); // 创建JdbcAdmin实例
     when(dataSource.getConnection()).thenReturn(connection);
     when(connection.getTransactionIsolation()).thenThrow(new SQLException("Connection error"));
 
@@ -6298,14 +6298,14 @@ public class JdbcAdminTest {
   }
 
   // Utility class used to mock ResultSet for a "select * from" query on the metadata table
-  static class SelectAllFromMetadataTableResultSetMocker
+  static class SelectAllFromMetadataTableResultSetMocker // 设置ResultSet.next()方法的行为，返回模拟的行数据
       implements org.mockito.stubbing.Answer<Object> {
 
-    final List<SelectAllFromMetadataTableResultSetMocker.Row> rows;
+    final List<SelectAllFromMetadataTableResultSetMocker.Row> rows; // 设置ResultSet.next()方法的行为，返回模拟的行数据
     int row = -1;
 
-    public SelectAllFromMetadataTableResultSetMocker(
-        List<SelectAllFromMetadataTableResultSetMocker.Row> rows) {
+    public SelectAllFromMetadataTableResultSetMocker( // 设置ResultSet.next()方法的行为，返回模拟的行数据
+        List<SelectAllFromMetadataTableResultSetMocker.Row> rows) { // 设置ResultSet.next()方法的行为，返回模拟的行数据
       this.rows = rows;
     }
 
@@ -6315,7 +6315,7 @@ public class JdbcAdminTest {
       if (row >= rows.size()) {
         return false;
       }
-      SelectAllFromMetadataTableResultSetMocker.Row currentRow = rows.get(row);
+      SelectAllFromMetadataTableResultSetMocker.Row currentRow = rows.get(row); // 设置ResultSet.next()方法的行为，返回模拟的行数据
       ResultSet mock = (ResultSet) invocation.getMock();
       when(mock.getString(TableMetadataService.COL_COLUMN_NAME)).thenReturn(currentRow.columnName);
       when(mock.getString(TableMetadataService.COL_DATA_TYPE)).thenReturn(currentRow.dataType);

@@ -1,8 +1,8 @@
 package com.scalar.db.storage.jdbc;
 
-public enum Isolation {
-  READ_UNCOMMITTED,
-  READ_COMMITTED,
-  REPEATABLE_READ,
-  SERIALIZABLE
+public enum Isolation { // JDBC数据库隔离级别枚举，定义了四种标准的事务隔离级别，用于控制并发事务之间的数据可见性和隔离程度
+  READ_UNCOMMITTED, // 读未提交隔离级别，允许事务读取其他未提交事务的修改数据，可能导致脏读、不可重复读和幻读问题
+  READ_COMMITTED, // 读已提交隔离级别，只允许事务读取已提交的数据，避免了脏读，但仍可能出现不可重复读和幻读问题
+  REPEATABLE_READ, // 可重复读隔离级别，确保在同一事务中多次读取同一数据的结果一致，避免了脏读和不可重复读，但仍可能出现幻读问题
+  SERIALIZABLE // 串行化隔离级别，最高的隔离级别，通过强制事务串行执行来避免所有并发问题（脏读、不可重复读、幻读），但性能开销最大
 }

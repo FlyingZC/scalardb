@@ -23,7 +23,7 @@ import picocli.CommandLine;
  * <p>Invalid formats or unrecognized order values will result in an {@link
  * IllegalArgumentException}.
  */
-public class ScanOrderingConverter implements CommandLine.ITypeConverter<List<Scan.Ordering>> {
+public class ScanOrderingConverter implements CommandLine.ITypeConverter<List<Scan.Ordering>> { // 实现picocli的ITypeConverter接口，用于将命令行参数字符串转换为Scan.Ordering对象列表，支持解析逗号分隔的列名-排序方向键值对
   /**
    * Converts a comma-separated string of key-value pairs into a list of {@link
    * com.scalar.db.api.Scan.Ordering} objects. Each pair must be in the format "column=order", where
@@ -34,19 +34,19 @@ public class ScanOrderingConverter implements CommandLine.ITypeConverter<List<Sc
    * @return a list of {@link com.scalar.db.api.Scan.Ordering} objects constructed from the input
    * @throws IllegalArgumentException if parsing fails due to invalid format or enum value
    */
-  @Override
-  public List<Scan.Ordering> convert(String value) {
-    return Arrays.stream(CommandLineInputUtils.splitByDelimiter(value, ",", 0))
-        .map(CommandLineInputUtils::parseKeyValue)
-        .map(
-            entry -> {
-              String columnName = entry.getKey();
-              Scan.Ordering.Order sortOrder =
-                  Scan.Ordering.Order.valueOf(entry.getValue().trim().toUpperCase());
-              return sortOrder == Scan.Ordering.Order.ASC
-                  ? Scan.Ordering.asc(columnName)
-                  : Scan.Ordering.desc(columnName);
-            })
-        .collect(Collectors.toList());
-  }
+  @Override // 重写ITypeConverter接口的convert方法，将命令行参数字符串转换为Scan.Ordering对象列表
+  public List<Scan.Ordering> convert(String value) { // 转换方法入口，接收命令行参数字符串，返回Scan.Ordering对象列表
+    return Arrays.stream(CommandLineInputUtils.splitByDelimiter(value, ",", 0)) // 使用工具类按逗号分割字符串，转换为流处理，支持处理多个键值对
+        .map(CommandLineInputUtils::parseKeyValue) // 将每个键值对字符串解析为Map.Entry对象，提取列名和排序方向
+        .map( // 对每个键值对进行转换，创建对应的Scan.Ordering对象
+            entry -> { // lambda表达式开始，处理单个键值对
+              String columnName = entry.getKey(); // 从Map.Entry中提取列名，用于指定排序的字段
+              Scan.Ordering.Order sortOrder = // 声明排序方向变量，用于存储解析后的排序枚举值
+                  Scan.Ordering.Order.valueOf(entry.getValue().trim().toUpperCase()); // 将排序方向字符串转为大写并去除空格，然后转换为Order枚举值（ASC或DESC）
+              return sortOrder == Scan.Ordering.Order.ASC // 判断排序方向是否为升序
+                  ? Scan.Ordering.asc(columnName) // 如果是升序，创建升序的Scan.Ordering对象
+                  : Scan.Ordering.desc(columnName); // 如果是降序，创建降序的Scan.Ordering对象
+            }) // lambda表达式结束
+        .collect(Collectors.toList()); // 将流中的所有Scan.Ordering对象收集到List中返回
+  } // convert方法结束
 }

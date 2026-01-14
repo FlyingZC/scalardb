@@ -1,8 +1,8 @@
-package com.scalar.db.api;
+package com.scalar.db.api; // 定义包名，该接口位于com.scalar.db.api包下
 
-import com.scalar.db.exception.storage.ExecutionException;
-import java.util.List;
-import java.util.Optional;
+import com.scalar.db.exception.storage.ExecutionException; // 导入执行异常类，用于处理存储操作失败时的异常
+import java.util.List; // 导入List集合类，用于处理批量操作时的命令列表
+import java.util.Optional; // 导入Optional类，用于包装可能为空的返回值，避免空指针异常
 
 /**
  * A storage abstraction for interacting with distributed storage implementations. The user can
@@ -67,7 +67,7 @@ import java.util.Optional;
  *
  * @author Hiroyuki Yamada
  */
-public interface DistributedStorage extends AutoCloseable {
+public interface DistributedStorage extends AutoCloseable { // 分布式存储接口，定义了与分布式存储系统交互的核心抽象，继承AutoCloseable以支持资源自动关闭，支持Get、Scan、Put、Delete等CRUD操作
   /**
    * Sets the specified namespace and the table name as default values in the instance.
    *
@@ -75,8 +75,8 @@ public interface DistributedStorage extends AutoCloseable {
    * @param tableName default table name to operate for
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
-  @Deprecated
-  void with(String namespace, String tableName);
+  @Deprecated // 标记为已弃用，从3.6.0版本开始弃用，将在5.0.0版本移除
+  void with(String namespace, String tableName); // 设置默认的命名空间和表名，后续操作可以省略这些参数，已弃用
 
   /**
    * Sets the specified namespace as a default value in the instance.
@@ -84,8 +84,8 @@ public interface DistributedStorage extends AutoCloseable {
    * @param namespace default namespace to operate for
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
-  @Deprecated
-  void withNamespace(String namespace);
+  @Deprecated // 标记为已弃用，从3.6.0版本开始弃用，将在5.0.0版本移除
+  void withNamespace(String namespace); // 设置默认的命名空间，后续操作可以省略命名空间参数，已弃用
 
   /**
    * Returns the namespace.
@@ -93,8 +93,8 @@ public interface DistributedStorage extends AutoCloseable {
    * @return an {@code Optional} with the namespace
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
-  @Deprecated
-  Optional<String> getNamespace();
+  @Deprecated // 标记为已弃用，从3.6.0版本开始弃用，将在5.0.0版本移除
+  Optional<String> getNamespace(); // 获取当前设置的默认命名空间，返回Optional包装的字符串，已弃用
 
   /**
    * Sets the specified table name as a default value in the instance.
@@ -102,8 +102,8 @@ public interface DistributedStorage extends AutoCloseable {
    * @param tableName default table name to operate for
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
-  @Deprecated
-  void withTable(String tableName);
+  @Deprecated // 标记为已弃用，从3.6.0版本开始弃用，将在5.0.0版本移除
+  void withTable(String tableName); // 设置默认的表名，后续操作可以省略表名参数，已弃用
 
   /**
    * Returns the table name.
@@ -111,8 +111,8 @@ public interface DistributedStorage extends AutoCloseable {
    * @return an {@code Optional} with the table name
    * @deprecated As of release 3.6.0. Will be removed in release 5.0.0
    */
-  @Deprecated
-  Optional<String> getTable();
+  @Deprecated // 标记为已弃用，从3.6.0版本开始弃用，将在5.0.0版本移除
+  Optional<String> getTable(); // 获取当前设置的默认表名，返回Optional包装的字符串，已弃用
 
   /**
    * Retrieves a result from the underlying storage with the specified {@link Get} command with a
@@ -122,7 +122,7 @@ public interface DistributedStorage extends AutoCloseable {
    * @return an {@code Optional} with the returned result
    * @throws ExecutionException if the operation fails
    */
-  Optional<Result> get(Get get) throws ExecutionException;
+  Optional<Result> get(Get get) throws ExecutionException; // 根据Get命令指定的主键从底层存储中获取单个结果，返回Optional包装的Result对象，操作失败时抛出ExecutionException
 
   /**
    * Retrieves results from the underlying storage with the specified {@link Scan} or {@link
@@ -141,7 +141,7 @@ public interface DistributedStorage extends AutoCloseable {
    * @return {@link Scanner} to iterate results
    * @throws ExecutionException if the operation fails
    */
-  Scanner scan(Scan scan) throws ExecutionException;
+  Scanner scan(Scan scan) throws ExecutionException; // 根据Scan命令执行扫描操作，Scan支持分区键扫描、ScanAll全表扫描、ScanWithIndex索引扫描，返回Scanner迭代器以遍历结果，操作失败时抛出ExecutionException
 
   /**
    * Inserts an entry into or updates an entry to the underlying storage with the specified {@link
@@ -150,7 +150,7 @@ public interface DistributedStorage extends AutoCloseable {
    * @param put a {@code Put} command
    * @throws ExecutionException if the operation fails
    */
-  void put(Put put) throws ExecutionException;
+  void put(Put put) throws ExecutionException; // 根据Put命令向底层存储插入新条目或更新现有条目，操作失败时抛出ExecutionException
 
   /**
    * Inserts multiple entries into or updates multiple entries within the same partition to the
@@ -160,7 +160,7 @@ public interface DistributedStorage extends AutoCloseable {
    * @param puts a list of {@code Put} commands
    * @throws ExecutionException if the operation fails
    */
-  void put(List<Put> puts) throws ExecutionException;
+  void put(List<Put> puts) throws ExecutionException; // 批量执行Put操作，插入或更新同一分区的多个条目，如果跨越多个分区会抛出MultiPartitionException，操作失败时抛出ExecutionException
 
   /**
    * Deletes an entry from the underlying storage with the specified {@link Delete} command.
@@ -168,7 +168,7 @@ public interface DistributedStorage extends AutoCloseable {
    * @param delete a {@code Delete} command
    * @throws ExecutionException if the operation fails
    */
-  void delete(Delete delete) throws ExecutionException;
+  void delete(Delete delete) throws ExecutionException; // 根据Delete命令从底层存储中删除单个条目，操作失败时抛出ExecutionException
 
   /**
    * Deletes entries from the underlying storage with the specified list of {@link Delete} commands.
@@ -176,7 +176,7 @@ public interface DistributedStorage extends AutoCloseable {
    * @param deletes a list of {@code Delete} commands
    * @throws ExecutionException if the operation fails
    */
-  void delete(List<Delete> deletes) throws ExecutionException;
+  void delete(List<Delete> deletes) throws ExecutionException; // 批量执行Delete操作，删除多个条目，操作失败时抛出ExecutionException
 
   /**
    * Mutates entries of the underlying storage with the specified list of {@link Mutation} commands.
@@ -192,12 +192,12 @@ public interface DistributedStorage extends AutoCloseable {
    * @param mutations a list of {@code Mutation} commands
    * @throws ExecutionException if the operation fails
    */
-  void mutate(List<? extends Mutation> mutations) throws ExecutionException;
+  void mutate(List<? extends Mutation> mutations) throws ExecutionException; // 根据Mutation命令列表执行变异操作（包括Put和Delete），所有变异必须在同一原子性单元内执行（如同一分区），原子变异的最大数量由StorageInfo#getMaxAtomicMutationsCount()定义，操作失败时抛出ExecutionException
 
   /**
    * Closes connections to the cluster. The connections are shared among multiple services such as
    * StorageService and TransactionService, thus this should only be used when closing applications.
    */
-  @Override
-  void close();
+  @Override // 重写AutoCloseable接口的close方法
+  void close(); // 关闭与集群的连接，连接在StorageService和TransactionService等服务间共享，仅在关闭应用程序时使用此方法
 }

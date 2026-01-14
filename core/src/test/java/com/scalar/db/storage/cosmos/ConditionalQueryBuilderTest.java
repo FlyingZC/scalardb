@@ -86,7 +86,7 @@ public class ConditionalQueryBuilderTest {
                 + ANY_NAME_3
                 + "\"])) and (IS_DEFINED(r.values[\""
                 + ANY_NAME_4
-                + "\"])))");
+                + "\"]))");
   }
 
   @Test

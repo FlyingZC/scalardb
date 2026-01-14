@@ -61,40 +61,40 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
-public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
+public abstract class TwoPhaseCommitTransactionIntegrationTestBase { // 两阶段提交事务集成测试基类,用于测试TwoPhaseCommitTransactionManager和TwoPhaseCommitTransaction的各种功能和场景
   private static final Logger logger =
-      LoggerFactory.getLogger(TwoPhaseCommitTransactionIntegrationTestBase.class);
+      LoggerFactory.getLogger(TwoPhaseCommitTransactionIntegrationTestBase.class); // 日志记录器,用于记录测试过程中的信息
 
-  protected static final String NAMESPACE_BASE_NAME = "int_test_";
-  protected static final String TABLE_1 = "test_table1";
-  protected static final String TABLE_2 = "test_table2";
-  protected static final String ACCOUNT_ID = "account_id";
-  protected static final String ACCOUNT_TYPE = "account_type";
-  protected static final String BALANCE = "balance";
-  protected static final String SOME_COLUMN = "some_column";
-  protected static final String BOOLEAN_COL = "boolean_col";
-  protected static final String BIGINT_COL = "bigint_col";
-  protected static final String FLOAT_COL = "float_col";
-  protected static final String DOUBLE_COL = "double_col";
-  protected static final String TEXT_COL = "text_col";
-  protected static final String BLOB_COL = "blob_col";
-  protected static final String DATE_COL = "date_col";
-  protected static final String TIME_COL = "time_col";
-  protected static final String TIMESTAMP_COL = "timestamp_col";
-  protected static final String TIMESTAMPTZ_COL = "timestamptz_col";
-  protected static final int INITIAL_BALANCE = 1000;
-  protected static final int NUM_ACCOUNTS = 4;
-  protected static final int NUM_TYPES = 4;
-  protected DistributedTransactionAdmin admin1;
-  protected DistributedTransactionAdmin admin2;
-  protected TwoPhaseCommitTransactionManager manager1;
-  protected TwoPhaseCommitTransactionManager manager2;
+  protected static final String NAMESPACE_BASE_NAME = "int_test_"; // 命名空间基础名称前缀,用于创建测试命名空间
+  protected static final String TABLE_1 = "test_table1"; // 第一个测试表的名称
+  protected static final String TABLE_2 = "test_table2"; // 第二个测试表的名称
+  protected static final String ACCOUNT_ID = "account_id"; // 账户ID列名,作为分区键
+  protected static final String ACCOUNT_TYPE = "account_type"; // 账户类型列名,作为聚类键
+  protected static final String BALANCE = "balance"; // 账户余额列名
+  protected static final String SOME_COLUMN = "some_column"; // 某个普通列名,用于测试
+  protected static final String BOOLEAN_COL = "boolean_col"; // 布尔类型列名
+  protected static final String BIGINT_COL = "bigint_col"; // 大整数类型列名
+  protected static final String FLOAT_COL = "float_col"; // 浮点类型列名
+  protected static final String DOUBLE_COL = "double_col"; // 双精度浮点类型列名
+  protected static final String TEXT_COL = "text_col"; // 文本类型列名
+  protected static final String BLOB_COL = "blob_col"; // 二进制大对象类型列名
+  protected static final String DATE_COL = "date_col"; // 日期类型列名
+  protected static final String TIME_COL = "time_col"; // 时间类型列名
+  protected static final String TIMESTAMP_COL = "timestamp_col"; // 时间戳类型列名
+  protected static final String TIMESTAMPTZ_COL = "timestamptz_col"; // 带时区的时间戳类型列名
+  protected static final int INITIAL_BALANCE = 1000; // 初始账户余额常量
+  protected static final int NUM_ACCOUNTS = 4; // 测试账户数量
+  protected static final int NUM_TYPES = 4; // 测试账户类型数量
+  protected DistributedTransactionAdmin admin1; // 第一个分布式事务管理器,用于管理第一个命名空间
+  protected DistributedTransactionAdmin admin2; // 第二个分布式事务管理器,用于管理第二个命名空间
+  protected TwoPhaseCommitTransactionManager manager1; // 第一个两阶段提交事务管理器
+  protected TwoPhaseCommitTransactionManager manager2; // 第二个两阶段提交事务管理器
 
-  protected String namespace1;
-  protected String namespace2;
+  protected String namespace1; // 第一个命名空间名称
+  protected String namespace2; // 第二个命名空间名称
 
   @BeforeAll
-  public void beforeAll() throws Exception {
+  public void beforeAll() throws Exception { // 在所有测试方法执行前初始化测试环境,包括创建命名空间、表和事务管理器
     String testName = getTestName();
     initialize(testName);
     TransactionFactory factory1 = TransactionFactory.create(getProperties1(testName));
@@ -108,13 +108,13 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     manager2 = factory2.getTwoPhaseCommitTransactionManager();
   }
 
-  protected void initialize(String testName) throws Exception {}
+  protected void initialize(String testName) throws Exception {} // 初始化方法,子类可以重写此方法进行特定的初始化操作
 
-  protected abstract String getTestName();
+  protected abstract String getTestName(); // 抽象方法,子类必须实现以返回测试名称
 
-  protected abstract Properties getProperties1(String testName);
+  protected abstract Properties getProperties1(String testName); // 抽象方法,子类必须实现以返回第一个事务管理器的配置属性
 
-  protected Properties getProperties2(String testName) {
+  protected Properties getProperties2(String testName) { // 返回第二个事务管理器的配置属性,默认使用与第一个相同的配置
     return getProperties1(testName);
   }
 
@@ -122,7 +122,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     return NAMESPACE_BASE_NAME;
   }
 
-  protected TableMetadata getTableMetadata() {
+  protected TableMetadata getTableMetadata() { // 构建并返回测试表的元数据,包含所有列定义和键定义
     TableMetadata.Builder tableMetadata =
         TableMetadata.newBuilder()
             .addColumn(ACCOUNT_ID, DataType.INT)
@@ -147,7 +147,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     return tableMetadata.build();
   }
 
-  private void createTables() throws ExecutionException {
+  private void createTables() throws ExecutionException { // 创建协调器表、命名空间和测试表
     Map<String, String> options = getCreationOptions();
     admin1.createCoordinatorTables(true, options);
     admin1.createNamespace(namespace1, true, options);
@@ -156,19 +156,19 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     admin2.createTable(namespace2, TABLE_2, getTableMetadata(), true, options);
   }
 
-  protected Map<String, String> getCreationOptions() {
+  protected Map<String, String> getCreationOptions() { // 返回创建表时的选项配置,子类可以重写以提供自定义选项
     return Collections.emptyMap();
   }
 
   @BeforeEach
-  public void setUp() throws Exception {
+  public void setUp() throws Exception { // 在每个测试方法执行前清空表数据,确保测试环境干净
     admin1.truncateTable(namespace1, TABLE_1);
     admin1.truncateCoordinatorTables();
     admin2.truncateTable(namespace2, TABLE_2);
   }
 
   @AfterAll
-  public void afterAll() throws Exception {
+  public void afterAll() throws Exception { // 在所有测试方法执行后清理资源,包括删除表、命名空间和关闭管理器
     try {
       dropTables();
     } catch (Exception e) {
@@ -208,7 +208,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  private void dropTables() throws ExecutionException {
+  private void dropTables() throws ExecutionException { // 删除测试表和命名空间
     admin2.dropTable(namespace2, TABLE_2);
     admin2.dropNamespace(namespace2);
     admin1.dropTable(namespace1, TABLE_1);
@@ -217,7 +217,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_GetGivenForCommittedRecord_ShouldReturnRecord() throws TransactionException {
+  public void get_GetGivenForCommittedRecord_ShouldReturnRecord() throws TransactionException { // 测试对已提交记录执行Get操作,应该返回记录
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     TwoPhaseCommitTransaction transaction = manager1.start();
@@ -234,7 +234,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_GetWithProjectionGivenForCommittedRecord_ShouldReturnRecord()
+  public void get_GetWithProjectionGivenForCommittedRecord_ShouldReturnRecord() // 测试对已提交记录执行带投影的Get操作,应该返回指定列的记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -261,7 +261,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_GetWithMatchedConjunctionsGivenForCommittedRecord_ShouldReturnRecord()
+  public void get_GetWithMatchedConjunctionsGivenForCommittedRecord_ShouldReturnRecord() // 测试对已提交记录执行带匹配条件的Get操作,应该返回记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -295,7 +295,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_GetWithUnmatchedConjunctionsGivenForCommittedRecord_ShouldReturnEmpty()
+  public void get_GetWithUnmatchedConjunctionsGivenForCommittedRecord_ShouldReturnEmpty() // 测试对已提交记录执行带不匹配条件的Get操作,应该返回空
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -318,7 +318,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
 
   @ParameterizedTest
   @EnumSource(ScanType.class)
-  public void scanOrGetScanner_ScanGivenForCommittedRecord_ShouldReturnRecords(ScanType scanType)
+  public void scanOrGetScanner_ScanGivenForCommittedRecord_ShouldReturnRecords(ScanType scanType) // 测试对已提交记录执行Scan操作,应该返回记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -473,7 +473,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_GetGivenForNonExisting_ShouldReturnEmpty() throws TransactionException {
+  public void get_GetGivenForNonExisting_ShouldReturnEmpty() throws TransactionException { // 测试对不存在的记录执行Get操作,应该返回空
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     TwoPhaseCommitTransaction transaction = manager1.start();
@@ -491,7 +491,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
 
   @ParameterizedTest
   @EnumSource(ScanType.class)
-  public void scanOrGetScanner_ScanGivenForNonExisting_ShouldReturnEmpty(ScanType scanType)
+  public void scanOrGetScanner_ScanGivenForNonExisting_ShouldReturnEmpty(ScanType scanType) // 测试对不存在的记录执行Scan操作,应该返回空
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -509,7 +509,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_GetGivenForIndexColumn_ShouldReturnRecords() throws TransactionException {
+  public void get_GetGivenForIndexColumn_ShouldReturnRecords() throws TransactionException { // 测试通过索引列执行Get操作,应该返回记录
     // Arrange
     TwoPhaseCommitTransaction transaction = manager1.start();
     transaction.put(
@@ -560,7 +560,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
 
   @ParameterizedTest
   @EnumSource(ScanType.class)
-  public void scanOrGetScanner_ScanGivenForIndexColumn_ShouldReturnRecords(ScanType scanType)
+  public void scanOrGetScanner_ScanGivenForIndexColumn_ShouldReturnRecords(ScanType scanType) // 测试通过索引列执行Scan操作,应该返回记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -606,7 +606,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void putAndCommit_PutGivenForNonExisting_ShouldCreateRecord() throws TransactionException {
+  public void putAndCommit_PutGivenForNonExisting_ShouldCreateRecord() throws TransactionException { // 测试对不存在的记录执行Put操作并提交,应该创建记录
     // Arrange
     PutBuilder.Buildable put =
         Put.newBuilder()
@@ -635,7 +635,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void putAndCommit_PutGivenForExisting_ShouldUpdateRecord() throws TransactionException {
+  public void putAndCommit_PutGivenForExisting_ShouldUpdateRecord() throws TransactionException { // 测试对已存在的记录执行Put操作并提交,应该更新记录
     // Arrange
     InsertBuilder.Buildable insert =
         Insert.newBuilder()
@@ -672,7 +672,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void putWithNullValueAndCommit_ShouldCreateRecordProperly() throws TransactionException {
+  public void putWithNullValueAndCommit_ShouldCreateRecordProperly() throws TransactionException { // 测试使用null值执行Put操作并提交,应该正确创建记录
     // Arrange
     Put put = Put.newBuilder(preparePut(0, 0, namespace1, TABLE_1)).intValue(BALANCE, null).build();
     TwoPhaseCommitTransaction transaction = manager1.begin();
@@ -695,7 +695,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void putAndCommit_GetsAndPutsGiven_ShouldCommitProperly() throws TransactionException {
+  public void putAndCommit_GetsAndPutsGiven_ShouldCommitProperly() throws TransactionException { // 测试混合执行Get和Put操作并提交,应该正确提交
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     int amount = 100;
@@ -741,7 +741,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void putAndRollback_ShouldNotCreateRecord() throws TransactionException {
+  public void putAndRollback_ShouldNotCreateRecord() throws TransactionException { // 测试执行Put操作后回滚,不应该创建记录
     // Arrange
     Put put =
         Put.newBuilder(preparePut(0, 0, namespace1, TABLE_1))
@@ -764,7 +764,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void putAndAbort_ShouldNotCreateRecord() throws TransactionException {
+  public void putAndAbort_ShouldNotCreateRecord() throws TransactionException { // 测试执行Put操作后中止,不应该创建记录
     // Arrange
     Put put =
         Put.newBuilder(preparePut(0, 0, namespace1, TABLE_1))
@@ -787,7 +787,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void deleteAndCommit_DeleteGivenForExistingAfterRead_ShouldDeleteRecord()
+  public void deleteAndCommit_DeleteGivenForExistingAfterRead_ShouldDeleteRecord() // 测试读取后对已存在的记录执行Delete操作并提交,应该删除记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -836,7 +836,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void deleteAndRollback_ShouldNotDeleteRecord() throws TransactionException {
+  public void deleteAndRollback_ShouldNotDeleteRecord() throws TransactionException { // 测试执行Delete操作后回滚,不应该删除记录
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     Delete delete = prepareDelete(0, 0, namespace1, TABLE_1);
@@ -856,7 +856,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void deleteAndAbort_ShouldNotDeleteRecord() throws TransactionException {
+  public void deleteAndAbort_ShouldNotDeleteRecord() throws TransactionException { // 测试执行Delete操作后中止,不应该删除记录
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     Delete delete = prepareDelete(0, 0, namespace1, TABLE_1);
@@ -876,7 +876,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void mutateAndCommit_AfterRead_ShouldMutateRecordsProperly() throws TransactionException {
+  public void mutateAndCommit_AfterRead_ShouldMutateRecordsProperly() throws TransactionException { // 测试读取后执行Mutate操作并提交,应该正确变更记录
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     Get get1 = prepareGet(0, 0, namespace1, TABLE_1);
@@ -911,7 +911,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void mutateAndCommit_ShouldMutateRecordsProperly() throws TransactionException {
+  public void mutateAndCommit_ShouldMutateRecordsProperly() throws TransactionException { // 测试执行Mutate操作并提交,应该正确变更记录
     // Arrange
     InsertBuilder.Buildable insertRecord1 =
         Insert.newBuilder()
@@ -950,7 +950,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void mutateAndCommit_WithMultipleSubTransactions_ShouldMutateRecordsProperly()
+  public void mutateAndCommit_WithMultipleSubTransactions_ShouldMutateRecordsProperly() // 测试在多个子事务中执行Mutate操作并提交,应该正确变更记录
       throws TransactionException {
     // Arrange
     InsertBuilder.Buildable insertForTable1 =
@@ -1011,7 +1011,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void mutateAndRollback_WithMultipleSubTransactions_ShouldRollbackRecordsProperly()
+  public void mutateAndRollback_WithMultipleSubTransactions_ShouldRollbackRecordsProperly() // 测试在多个子事务中执行Mutate操作后回滚,应该正确回滚记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -1068,7 +1068,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void batch_ShouldBatchProperly() throws TransactionException {
+  public void batch_ShouldBatchProperly() throws TransactionException { // 测试批量操作,应该正确执行所有操作
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     Get get = prepareGet(0, 0, namespace1, TABLE_1);
@@ -1172,7 +1172,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void getState_forSuccessfulTransaction_ShouldReturnCommittedState()
+  public void getState_forSuccessfulTransaction_ShouldReturnCommittedState() // 测试获取成功事务的状态,应该返回已提交状态
       throws TransactionException {
     // Arrange
     TwoPhaseCommitTransaction transaction = manager1.begin();
@@ -1191,7 +1191,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void getState_forFailedTransaction_ShouldReturnAbortedState() throws TransactionException {
+  public void getState_forFailedTransaction_ShouldReturnAbortedState() throws TransactionException { // 测试获取失败事务的状态,应该返回已中止状态
     // Arrange
     TwoPhaseCommitTransaction transaction1 = manager1.begin();
     transaction1.get(prepareGet(0, 0, namespace1, TABLE_1));
@@ -1217,7 +1217,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void rollback_forOngoingTransaction_ShouldRollbackCorrectly() throws TransactionException {
+  public void rollback_forOngoingTransaction_ShouldRollbackCorrectly() throws TransactionException { // 测试回滚进行中的事务,应该正确回滚
     // Arrange
     TwoPhaseCommitTransaction transaction = manager1.begin();
     transaction.get(prepareGet(0, 0, namespace1, TABLE_1));
@@ -1238,7 +1238,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void abort_forOngoingTransaction_ShouldAbortCorrectly() throws TransactionException {
+  public void abort_forOngoingTransaction_ShouldAbortCorrectly() throws TransactionException { // 测试中止进行中的事务,应该正确中止
     // Arrange
     TwoPhaseCommitTransaction transaction = manager1.begin();
     transaction.get(prepareGet(0, 0, namespace1, TABLE_1));
@@ -1260,7 +1260,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
 
   @ParameterizedTest
   @EnumSource(ScanType.class)
-  public void scanOrGetScanner_ScanAllGivenForCommittedRecord_ShouldReturnRecords(ScanType scanType)
+  public void scanOrGetScanner_ScanAllGivenForCommittedRecord_ShouldReturnRecords(ScanType scanType) // 测试对已提交记录执行ScanAll操作,应该返回所有记录
       throws TransactionException {
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
@@ -1383,7 +1383,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
 
   @ParameterizedTest
   @EnumSource(ScanType.class)
-  public void scanOrGetScanner_ScanAllGivenForNonExisting_ShouldReturnEmpty(ScanType scanType)
+  public void scanOrGetScanner_ScanAllGivenForNonExisting_ShouldReturnEmpty(ScanType scanType) // 测试对不存在的记录执行ScanAll操作,应该返回空
       throws TransactionException {
     // Arrange
     TwoPhaseCommitTransaction transaction = manager1.begin();
@@ -1524,7 +1524,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void resume_WithoutBeginningTransaction_ShouldThrowTransactionNotFoundException() {
+  public void resume_WithoutBeginningTransaction_ShouldThrowTransactionNotFoundException() { // 测试恢复未开始的事务,应该抛出事务未找到异常
     // Arrange
 
     // Act Assert
@@ -1559,7 +1559,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void get_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void get_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Get操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1587,7 +1587,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void scan_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void scan_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Scan操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1610,7 +1610,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void getScanner_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void getScanner_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行getScanner操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1635,7 +1635,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void put_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void put_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Put操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1665,7 +1665,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void insert_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void insert_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Insert操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1694,7 +1694,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void upsert_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void upsert_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Upsert操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1723,7 +1723,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void update_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void update_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Update操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1752,7 +1752,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void delete_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void delete_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Delete操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1780,7 +1780,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void mutate_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void mutate_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Mutate操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1816,7 +1816,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void batch_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void batch_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试使用默认命名空间执行Batch操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -1933,7 +1933,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void put_withPutIfWithVerifiedCondition_shouldPutProperly() throws TransactionException {
+  public void put_withPutIfWithVerifiedCondition_shouldPutProperly() throws TransactionException { // 测试使用putIf且条件满足时执行Put操作,应该正确执行
     // Arrange
     PutBuilder.Buildable initialData = Put.newBuilder(preparePut(2, 3, namespace1, TABLE_1));
     prepareNonKeyColumns(1, 2).forEach(initialData::value);
@@ -2039,7 +2039,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void put_withPutIfExistsWhenRecordExists_shouldPutProperly() throws TransactionException {
+  public void put_withPutIfExistsWhenRecordExists_shouldPutProperly() throws TransactionException { // 测试对已存在的记录使用putIfExists执行Put操作,应该正确执行
     // Arrange
     Put put = preparePut(0, 0, namespace1, TABLE_1);
     put(put);
@@ -2655,7 +2655,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_put_PutGivenForNonExisting_ShouldCreateRecord() throws TransactionException {
+  public void manager_put_PutGivenForNonExisting_ShouldCreateRecord() throws TransactionException { // 测试在Manager级别对不存在的记录执行Put操作,应该创建记录
     // Arrange
     int expected = INITIAL_BALANCE;
     Put put =
@@ -2679,7 +2679,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_put_PutGivenForExisting_ShouldUpdateRecord() throws TransactionException {
+  public void manager_put_PutGivenForExisting_ShouldUpdateRecord() throws TransactionException { // 测试在Manager级别对已存在的记录执行Put操作,应该更新记录
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
 
@@ -2862,7 +2862,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_mutate_ShouldMutateRecords() throws TransactionException {
+  public void manager_mutate_ShouldMutateRecords() throws TransactionException { // 测试在Manager级别执行Mutate操作,应该正确变更记录
     // Arrange
     manager1.insert(
         Insert.newBuilder()
@@ -2905,7 +2905,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_batch_ShouldBatchProperly() throws TransactionException {
+  public void manager_batch_ShouldBatchProperly() throws TransactionException { // 测试在Manager级别执行Batch操作,应该正确执行所有操作
     // Arrange
     populateRecords(manager1, namespace1, TABLE_1);
     Get get = prepareGet(0, 0, namespace1, TABLE_1);
@@ -3005,7 +3005,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_get_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void manager_get_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试在Manager级别使用默认命名空间执行Get操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -3026,7 +3026,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_scan_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void manager_scan_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试在Manager级别使用默认命名空间执行Scan操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -3065,7 +3065,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_put_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void manager_put_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试在Manager级别使用默认命名空间执行Put操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -3212,7 +3212,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
   }
 
   @Test
-  public void manager_batch_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException {
+  public void manager_batch_DefaultNamespaceGiven_ShouldWorkProperly() throws TransactionException { // 测试在Manager级别使用默认命名空间执行Batch操作,应该正常工作
     Properties properties = getProperties1(getTestName());
     properties.put(DatabaseConfig.DEFAULT_NAMESPACE_NAME, namespace1);
     try (TwoPhaseCommitTransactionManager managerWithDefaultNamespace =
@@ -3325,7 +3325,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  private Optional<Result> get(Get get) throws TransactionException {
+  private Optional<Result> get(Get get) throws TransactionException { // 辅助方法:执行Get操作的完整事务流程
     TwoPhaseCommitTransaction tx = manager1.start();
     try {
       Optional<Result> result = tx.get(get);
@@ -3339,7 +3339,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  private void put(Put put) throws TransactionException {
+  private void put(Put put) throws TransactionException { // 辅助方法:执行Put操作的完整事务流程
     TwoPhaseCommitTransaction tx = manager1.start();
     try {
       tx.put(put);
@@ -3352,7 +3352,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  protected void insert(Insert... insert) throws TransactionException {
+  protected void insert(Insert... insert) throws TransactionException { // 辅助方法:执行多个Insert操作的完整事务流程
     TwoPhaseCommitTransaction tx = manager1.start();
     try {
       for (Insert i : insert) {
@@ -3367,7 +3367,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  private void delete(Delete delete) throws TransactionException {
+  private void delete(Delete delete) throws TransactionException { // 辅助方法:执行Delete操作的完整事务流程
     TwoPhaseCommitTransaction tx = manager1.start();
     try {
       tx.delete(delete);
@@ -3380,7 +3380,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  protected void populateRecords(
+  protected void populateRecords( // 辅助方法:向表中填充测试记录
       TwoPhaseCommitTransactionManager manager1, String namespaceName, String tableName)
       throws TransactionException {
     TwoPhaseCommitTransaction transaction = manager1.begin();
@@ -3407,7 +3407,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     transaction.commit();
   }
 
-  protected void populateSingleRecord(String namespaceName, String tableName)
+  protected void populateSingleRecord(String namespaceName, String tableName) // 辅助方法:向表中填充单条测试记录
       throws TransactionException {
     TwoPhaseCommitTransaction transaction = manager1.begin();
 
@@ -3428,7 +3428,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     transaction.commit();
   }
 
-  protected Get prepareGet(int id, int type, String namespaceName, String tableName) {
+  protected Get prepareGet(int id, int type, String namespaceName, String tableName) { // 辅助方法:准备Get操作对象
     Key partitionKey = Key.ofInt(ACCOUNT_ID, id);
     Key clusteringKey = Key.ofInt(ACCOUNT_TYPE, type);
     return Get.newBuilder()
@@ -3439,7 +3439,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
         .build();
   }
 
-  protected List<Get> prepareGets(String namespaceName, String tableName) {
+  protected List<Get> prepareGets(String namespaceName, String tableName) { // 辅助方法:准备多个Get操作对象
     List<Get> gets = new ArrayList<>();
     IntStream.range(0, NUM_ACCOUNTS)
         .forEach(
@@ -3449,7 +3449,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     return gets;
   }
 
-  protected Scan prepareScan(
+  protected Scan prepareScan( // 辅助方法:准备Scan操作对象
       int id, int fromType, int toType, String namespaceName, String tableName) {
     Key partitionKey = Key.ofInt(ACCOUNT_ID, id);
     return Scan.newBuilder()
@@ -3461,11 +3461,11 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
         .build();
   }
 
-  protected Scan prepareScanAll(String namespaceName, String tableName) {
+  protected Scan prepareScanAll(String namespaceName, String tableName) { // 辅助方法:准备ScanAll操作对象
     return Scan.newBuilder().namespace(namespaceName).table(tableName).all().build();
   }
 
-  protected Put preparePut(int id, int type, String namespaceName, String tableName) {
+  protected Put preparePut(int id, int type, String namespaceName, String tableName) { // 辅助方法:准备Put操作对象
     Key partitionKey = Key.ofInt(ACCOUNT_ID, id);
     Key clusteringKey = Key.ofInt(ACCOUNT_TYPE, type);
     return Put.newBuilder()
@@ -3476,7 +3476,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
         .build();
   }
 
-  protected Insert prepareInsert(int id, int type, String namespaceName, String tableName) {
+  protected Insert prepareInsert(int id, int type, String namespaceName, String tableName) { // 辅助方法:准备Insert操作对象
     Key partitionKey = Key.ofInt(ACCOUNT_ID, id);
     Key clusteringKey = Key.ofInt(ACCOUNT_TYPE, type);
     InsertBuilder.Buildable insert =
@@ -3490,7 +3490,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     return insert.build();
   }
 
-  protected List<Put> preparePuts(String namespaceName, String tableName) {
+  protected List<Put> preparePuts(String namespaceName, String tableName) { // 辅助方法:准备多个Put操作对象
     List<Put> puts = new ArrayList<>();
     IntStream.range(0, NUM_ACCOUNTS)
         .forEach(
@@ -3501,7 +3501,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     return puts;
   }
 
-  protected Delete prepareDelete(int id, int type, String namespaceName, String tableName) {
+  protected Delete prepareDelete(int id, int type, String namespaceName, String tableName) { // 辅助方法:准备Delete操作对象
     Key partitionKey = Key.ofInt(ACCOUNT_ID, id);
     Key clusteringKey = Key.ofInt(ACCOUNT_TYPE, type);
     return Delete.newBuilder()
@@ -3512,20 +3512,20 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
         .build();
   }
 
-  protected int getBalance(Result result) {
+  protected int getBalance(Result result) { // 辅助方法:从结果中获取余额值
     assertThat(result.contains(BALANCE)).isTrue();
     return result.getInt(BALANCE);
   }
 
-  protected boolean isTimestampTypeSupported() {
+  protected boolean isTimestampTypeSupported() { // 辅助方法:检查是否支持时间戳类型
     return true;
   }
 
-  private void assertResult(int accountId, int accountType, Optional<Result> optResult) {
+  private void assertResult(int accountId, int accountType, Optional<Result> optResult) { // 辅助方法:断言结果是否正确(Optional版本)
     assertResult(accountId, accountType, optResult.orElse(null));
   }
 
-  private void assertResult(int accountId, int accountType, Result result) {
+  private void assertResult(int accountId, int accountType, Result result) { // 辅助方法:断言结果是否正确(非Optional版本)
     String resultErrorMessage =
         String.format("Result { accountId=%d, accountType=%d }", accountId, accountType);
 
@@ -3605,7 +3605,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     }
   }
 
-  protected List<Column<?>> prepareNonKeyColumns(int accountId, int accountType) {
+  protected List<Column<?>> prepareNonKeyColumns(int accountId, int accountType) { // 辅助方法:准备非键列的数据
     ImmutableList.Builder<Column<?>> columns =
         new ImmutableList.Builder<Column<?>>()
             .add(
@@ -3631,7 +3631,7 @@ public abstract class TwoPhaseCommitTransactionIntegrationTestBase {
     return columns.build();
   }
 
-  protected List<Result> scanOrGetScanner(
+  protected List<Result> scanOrGetScanner( // 辅助方法:执行Scan或getScanner操作
       TwoPhaseCommitTransaction transaction, Scan scan, ScanType scanType) throws CrudException {
     if (scanType == ScanType.SCAN) {
       return transaction.scan(scan);

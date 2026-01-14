@@ -1,3 +1,21 @@
+/*
+ * Licensed to the Apache Software Foundation (ASF) under one
+ * or more contributor license agreements.  See the NOTICE file
+ * distributed with this work for additional information
+ * regarding copyright ownership.  The ASF licenses this file
+ * to you under the Apache License, Version 2.0 (the
+ * "License"); you may not use this file except in compliance
+ * with the License.  You may obtain a copy of the License at
+ *
+ *   http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied.  See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
 package com.scalar.db.transaction.consensuscommit;
 
 import static com.scalar.db.api.ConditionBuilder.column;
@@ -23,1596 +41,1596 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
-public class ConsensusCommitUtilsTest {
+public class ConsensusCommitUtilsTest { // 共识提交工具类的测试类，用于验证ConsensusCommitUtils中各种工具方法的正确性，包括事务表元数据构建、条件转换、版本管理等功能
 
   @Test
   public void
-      buildTransactionTableMetadata_tableMetadataGiven_shouldCreateTransactionTableProperly() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+      buildTransactionTableMetadata_tableMetadataGiven_shouldCreateTransactionTableProperly() { // 测试方法：验证当给定普通表元数据时，buildTransactionTableMetadata方法能够正确创建包含事务元数据列的事务表元数据
+    // Arrange // 准备测试数据，定义账户表的列结构
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量，作为分区键
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量，作为聚类键
+    final String BALANCE = "balance"; // 定义余额列名常量，作为普通列
 
-    TableMetadata tableMetadata =
+    TableMetadata tableMetadata = // 创建普通表的元数据对象，包含三个INT类型列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列，数据类型为INT
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列，数据类型为INT
+            .addColumn(BALANCE, DataType.INT) // 添加余额列，数据类型为INT
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    TableMetadata expected =
+    TableMetadata expected = // 创建期望的事务表元数据对象，包含原始列和所有事务元数据列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 保留原始账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 保留原始账户类型列
+            .addColumn(BALANCE, DataType.INT) // 保留原始余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列，TEXT类型，用于标识事务
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列，INT类型，表示事务状态
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列，INT类型，用于乐观并发控制
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列，BIGINT类型，记录事务准备阶段的时间
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列，BIGINT类型，记录事务提交的时间
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列，用于存储修改前的值
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建期望的表元数据对象
 
-    // Act
-    TableMetadata actual = ConsensusCommitUtils.buildTransactionTableMetadata(tableMetadata);
+    // Act // 调用被测试方法，构建实际的事务表元数据
+    TableMetadata actual = ConsensusCommitUtils.buildTransactionTableMetadata(tableMetadata); // 使用ConsensusCommitUtils工具类将普通表元数据转换为事务表元数据
 
-    // Assert
-    assertThat(actual).isEqualTo(expected);
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual).isEqualTo(expected); // 使用AssertJ断言验证实际构建的事务表元数据与期望的完全一致
   }
 
   @Test
   public void
-      buildTransactionTableMetadata_tableMetadataThatHasTransactionMetaColumnGiven_shouldThrowIllegalArgumentException() {
-    // Arrange
+      buildTransactionTableMetadata_tableMetadataThatHasTransactionMetaColumnGiven_shouldThrowIllegalArgumentException() { // 测试方法：验证当给定的表元数据已经包含事务元数据列时，buildTransactionTableMetadata方法应该抛出IllegalArgumentException异常
+    // Arrange // 准备测试数据，创建一个已经包含事务元数据列的表元数据
 
-    // Act Assert
-    assertThatThrownBy(
+    // Act Assert // 执行并断言，验证方法抛出预期的异常
+    assertThatThrownBy( // 使用AssertJ的断言方法验证抛出异常
             () ->
-                ConsensusCommitUtils.buildTransactionTableMetadata(
+                ConsensusCommitUtils.buildTransactionTableMetadata( // 调用buildTransactionTableMetadata方法
                     TableMetadata.newBuilder()
-                        .addColumn("col1", DataType.INT)
-                        .addColumn("col2", DataType.INT)
-                        .addColumn(Attribute.ID, DataType.TEXT) // transaction meta column
-                        .addPartitionKey("col1")
-                        .build()))
-        .isInstanceOf(IllegalArgumentException.class);
+                        .addColumn("col1", DataType.INT) // 添加第一列
+                        .addColumn("col2", DataType.INT) // 添加第二列
+                        .addColumn(Attribute.ID, DataType.TEXT) // 添加事务元数据列ID，这会导致异常
+                        .addPartitionKey("col1") // 指定分区键
+                        .build())) // 构建表元数据
+        .isInstanceOf(IllegalArgumentException.class); // 验证抛出的异常类型为IllegalArgumentException
   }
 
   @Test
   public void
-      buildTransactionTableMetadata_tableMetadataThatHasNonPrimaryKeyColumnWithBeforePrefixGiven_shouldThrowIllegalArgumentException() {
-    // Arrange
+      buildTransactionTableMetadata_tableMetadataThatHasNonPrimaryKeyColumnWithBeforePrefixGiven_shouldThrowIllegalArgumentException() { // 测试方法：验证当给定的表元数据包含带有"before_"前缀的非主键列时，buildTransactionTableMetadata方法应该抛出IllegalArgumentException异常
+    // Arrange // 准备测试数据，创建一个包含带有"before_"前缀的非主键列的表元数据
 
-    // Act Assert
-    assertThatThrownBy(
+    // Act Assert // 执行并断言，验证方法抛出预期的异常
+    assertThatThrownBy( // 使用AssertJ的断言方法验证抛出异常
             () ->
-                ConsensusCommitUtils.buildTransactionTableMetadata(
+                ConsensusCommitUtils.buildTransactionTableMetadata( // 调用buildTransactionTableMetadata方法
                     TableMetadata.newBuilder()
-                        .addColumn("col1", DataType.INT)
-                        .addColumn("col2", DataType.INT)
+                        .addColumn("col1", DataType.INT) // 添加第一列
+                        .addColumn("col2", DataType.INT) // 添加第二列
                         .addColumn(
                             Attribute.BEFORE_PREFIX + "col2",
-                            DataType.INT) // non-primary key column with the "before_" prefix
-                        .addPartitionKey("col1")
-                        .build()))
-        .isInstanceOf(IllegalArgumentException.class);
+                            DataType.INT) // 添加带有"before_"前缀的非主键列，这会导致异常
+                        .addPartitionKey("col1") // 指定分区键
+                        .build())) // 构建表元数据
+        .isInstanceOf(IllegalArgumentException.class); // 验证抛出的异常类型为IllegalArgumentException
   }
 
   @Test
   public void
-      buildTransactionMetadataTableMetadata_tableMetadataGiven_shouldCreateTransactionMetadataTableProperly() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+      buildTransactionMetadataTableMetadata_tableMetadataGiven_shouldCreateTransactionMetadataTableProperly() { // 测试方法：验证当给定普通表元数据时，buildTransactionMetadataTableMetadata方法能够正确创建事务元数据表的元数据
+    // Arrange // 准备测试数据，定义账户表的列结构
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量，作为分区键
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量，作为聚类键
+    final String BALANCE = "balance"; // 定义余额列名常量，作为普通列
 
-    TableMetadata tableMetadata =
+    TableMetadata tableMetadata = // 创建普通表的元数据对象，包含三个INT类型列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列，数据类型为INT
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列，数据类型为INT
+            .addColumn(BALANCE, DataType.INT) // 添加余额列，数据类型为INT
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    TableMetadata expected =
+    TableMetadata expected = // 创建期望的事务元数据表的元数据对象，包含所有事务元数据列及其前像列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_PREFIX + Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREFIX + Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREFIX + Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 保留原始账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 保留原始账户类型列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + Attribute.ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_PREFIX + Attribute.STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_PREFIX + Attribute.VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREFIX + Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_PREFIX + Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建期望的表元数据对象
 
-    // Act
+    // Act // 调用被测试方法，构建实际的事务元数据表元数据
     TableMetadata actual =
-        ConsensusCommitUtils.buildTransactionMetadataTableMetadata(tableMetadata);
+        ConsensusCommitUtils.buildTransactionMetadataTableMetadata(tableMetadata); // 使用ConsensusCommitUtils工具类将普通表元数据转换为事务元数据表元数据
 
-    // Assert
-    assertThat(actual).isEqualTo(expected);
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual).isEqualTo(expected); // 使用AssertJ断言验证实际构建的事务元数据表元数据与期望的完全一致
   }
 
   @Test
   public void
-      buildTransactionMetadataTableMetadata_tableMetadataThatHasTransactionMetaColumnGiven_shouldThrowIllegalArgumentException() {
-    // Arrange
+      buildTransactionMetadataTableMetadata_tableMetadataThatHasTransactionMetaColumnGiven_shouldThrowIllegalArgumentException() { // 测试方法：验证当给定的表元数据已经包含事务元数据列时，buildTransactionMetadataTableMetadata方法应该抛出IllegalArgumentException异常
+    // Arrange // 准备测试数据，创建一个已经包含事务元数据列的表元数据
 
-    // Act Assert
-    assertThatThrownBy(
+    // Act Assert // 执行并断言，验证方法抛出预期的异常
+    assertThatThrownBy( // 使用AssertJ的断言方法验证抛出异常
             () ->
-                ConsensusCommitUtils.buildTransactionMetadataTableMetadata(
+                ConsensusCommitUtils.buildTransactionMetadataTableMetadata( // 调用buildTransactionMetadataTableMetadata方法
                     TableMetadata.newBuilder()
-                        .addColumn("col1", DataType.INT)
-                        .addColumn("col2", DataType.INT)
-                        .addColumn(Attribute.ID, DataType.TEXT) // transaction meta column
-                        .addPartitionKey("col1")
-                        .build()))
-        .isInstanceOf(IllegalArgumentException.class);
+                        .addColumn("col1", DataType.INT) // 添加第一列
+                        .addColumn("col2", DataType.INT) // 添加第二列
+                        .addColumn(Attribute.ID, DataType.TEXT) // 添加事务元数据列ID，这会导致异常
+                        .addPartitionKey("col1") // 指定分区键
+                        .build())) // 构建表元数据
+        .isInstanceOf(IllegalArgumentException.class); // 验证抛出的异常类型为IllegalArgumentException
   }
 
   @Test
   public void
-      buildTransactionMetadataTableMetadata_tableMetadataThatHasNonPrimaryKeyColumnWithBeforePrefixGiven_shouldThrowIllegalArgumentException() {
-    // Arrange
+      buildTransactionMetadataTableMetadata_tableMetadataThatHasNonPrimaryKeyColumnWithBeforePrefixGiven_shouldThrowIllegalArgumentException() { // 测试方法：验证当给定的表元数据包含带有"before_"前缀的非主键列时，buildTransactionMetadataTableMetadata方法应该抛出IllegalArgumentException异常
+    // Arrange // 准备测试数据，创建一个包含带有"before_"前缀的非主键列的表元数据
 
-    // Act Assert
-    assertThatThrownBy(
+    // Act Assert // 执行并断言，验证方法抛出预期的异常
+    assertThatThrownBy( // 使用AssertJ的断言方法验证抛出异常
             () ->
-                ConsensusCommitUtils.buildTransactionMetadataTableMetadata(
+                ConsensusCommitUtils.buildTransactionMetadataTableMetadata( // 调用buildTransactionMetadataTableMetadata方法
                     TableMetadata.newBuilder()
-                        .addColumn("col1", DataType.INT)
-                        .addColumn("col2", DataType.INT)
+                        .addColumn("col1", DataType.INT) // 添加第一列
+                        .addColumn("col2", DataType.INT) // 添加第二列
                         .addColumn(
                             Attribute.BEFORE_PREFIX + "col2",
-                            DataType.INT) // non-primary key column with the "before_" prefix
-                        .addPartitionKey("col1")
-                        .build()))
-        .isInstanceOf(IllegalArgumentException.class);
+                            DataType.INT) // 添加带有"before_"前缀的非主键列，这会导致异常
+                        .addPartitionKey("col1") // 指定分区键
+                        .build())) // 构建表元数据
+        .isInstanceOf(IllegalArgumentException.class); // 验证抛出的异常类型为IllegalArgumentException
   }
 
   @Test
-  public void getBeforeImageColumnName_tableMetadataGiven_shouldCreateTransactionalTableProperly() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+  public void getBeforeImageColumnName_tableMetadataGiven_shouldCreateTransactionalTableProperly() { // 测试方法：验证getBeforeImageColumnName方法能够正确生成前像列的列名
+    // Arrange // 准备测试数据，定义账户表的列结构
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量，作为分区键
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量，作为聚类键
+    final String BALANCE = "balance"; // 定义余额列名常量，作为普通列
 
-    TableMetadata tableMetadata =
+    TableMetadata tableMetadata = // 创建普通表的元数据对象
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    String expectedBeforeColumnName = Attribute.BEFORE_PREFIX + BALANCE;
+    String expectedBeforeColumnName = Attribute.BEFORE_PREFIX + BALANCE; // 期望的前像列名，由"before_"前缀和原始列名组成
 
-    // Act
+    // Act // 调用被测试方法，获取实际的前像列名
     String actualBeforeColumnName =
-        ConsensusCommitUtils.getBeforeImageColumnName(BALANCE, tableMetadata);
+        ConsensusCommitUtils.getBeforeImageColumnName(BALANCE, tableMetadata); // 使用ConsensusCommitUtils工具类生成余额列的前像列名
 
-    // Assert
-    assertThat(actualBeforeColumnName).isEqualTo(expectedBeforeColumnName);
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actualBeforeColumnName).isEqualTo(expectedBeforeColumnName); // 使用AssertJ断言验证实际生成的前像列名与期望的完全一致
   }
 
   @Test
   public void
-      getBeforeImageColumnName_tableMetadataThatHasTransactionMetaColumnGiven_shouldThrowIllegalArgumentException() {
-    // Arrange
+      getBeforeImageColumnName_tableMetadataThatHasTransactionMetaColumnGiven_shouldThrowIllegalArgumentException() { // 测试方法：验证当尝试为事务元数据列生成前像列名时，getBeforeImageColumnName方法应该抛出IllegalArgumentException异常
+    // Arrange // 准备测试数据，创建一个简单的表元数据
     TableMetadata tableMetadata =
-        TableMetadata.newBuilder().addPartitionKey("c1").addColumn("c1", DataType.TEXT).build();
+        TableMetadata.newBuilder().addPartitionKey("c1").addColumn("c1", DataType.TEXT).build(); // 创建包含一个分区键的表元数据
 
-    // Act Assert
-    assertThatThrownBy(
-            () -> ConsensusCommitUtils.getBeforeImageColumnName(Attribute.ID, tableMetadata))
-        .isInstanceOf(IllegalArgumentException.class);
+    // Act Assert // 执行并断言，验证方法抛出预期的异常
+    assertThatThrownBy( // 使用AssertJ的断言方法验证抛出异常
+            () -> ConsensusCommitUtils.getBeforeImageColumnName(Attribute.ID, tableMetadata)) // 尝试为事务ID列生成前像列名，这会导致异常
+        .isInstanceOf(IllegalArgumentException.class); // 验证抛出的异常类型为IllegalArgumentException
   }
 
   @Test
   public void
-      getBeforeImageColumnName_tableMetadataThatHasNonPrimaryKeyColumnWithBeforePrefixGiven_shouldThrowIllegalArgumentException() {
-    // Arrange
+      getBeforeImageColumnName_tableMetadataThatHasNonPrimaryKeyColumnWithBeforePrefixGiven_shouldThrowIllegalArgumentException() { // 测试方法：验证当给定的表元数据包含带有"before_"前缀的非主键列时，getBeforeImageColumnName方法应该抛出IllegalArgumentException异常
+    // Arrange // 准备测试数据，创建一个包含带有"before_"前缀的非主键列的表元数据
 
-    // Act Assert
-    assertThatThrownBy(
+    // Act Assert // 执行并断言，验证方法抛出预期的异常
+    assertThatThrownBy( // 使用AssertJ的断言方法验证抛出异常
             () ->
-                ConsensusCommitUtils.getBeforeImageColumnName(
-                    "col2",
+                ConsensusCommitUtils.getBeforeImageColumnName( // 调用getBeforeImageColumnName方法
+                    "col2", // 为col2列生成前像列名
                     TableMetadata.newBuilder()
-                        .addColumn("col1", DataType.INT)
-                        .addColumn("col2", DataType.INT)
+                        .addColumn("col1", DataType.INT) // 添加第一列
+                        .addColumn("col2", DataType.INT) // 添加第二列
                         .addColumn(
                             Attribute.BEFORE_PREFIX + "col2",
-                            DataType.INT) // non-primary key column with the "before_" prefix
-                        .addPartitionKey("col1")
-                        .build()))
-        .isInstanceOf(IllegalArgumentException.class);
+                            DataType.INT) // 添加带有"before_"前缀的非主键列，这会导致异常
+                        .addPartitionKey("col1") // 指定分区键
+                        .build())) // 构建表元数据
+        .isInstanceOf(IllegalArgumentException.class); // 验证抛出的异常类型为IllegalArgumentException
   }
 
   @Test
-  public void isTransactionTableMetadata_properTransactionTableMetadataGiven_shouldReturnTrue() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+  public void isTransactionTableMetadata_properTransactionTableMetadataGiven_shouldReturnTrue() { // 测试方法：验证当给定正确的事务表元数据时，isTransactionTableMetadata方法应该返回true
+    // Arrange // 准备测试数据，创建一个完整的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建事务表的元数据对象，包含所有必要的事务元数据列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act
-    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata);
+    // Act // 调用被测试方法，判断是否为事务表元数据
+    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata); // 使用ConsensusCommitUtils工具类判断给定的元数据是否为事务表元数据
 
-    // Assert
-    assertThat(actual).isTrue();
-  }
-
-  @Test
-  public void
-      isTransactionTableMetadata_TransactionTableMetadataWithoutMetaColumnGiven_shouldReturnFalse() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
-    // the 'Attribute.ID' column is missing
-    TableMetadata metadata =
-        TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
-
-    // Act
-    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata);
-
-    // Assert
-    assertThat(actual).isFalse();
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual).isTrue(); // 使用AssertJ断言验证判断结果为true
   }
 
   @Test
   public void
-      isTransactionTableMetadata_TransactionTableMetadataWithoutProperAfterColumnGiven_shouldReturnFalse() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String FOO = "foo";
-
-    // the 'before_foo' column exists but the 'foo' column is missing
-    TableMetadata metadata =
+      isTransactionTableMetadata_TransactionTableMetadataWithoutMetaColumnGiven_shouldReturnFalse() { // 测试方法：验证当给定缺少事务元数据列的事务表元数据时，isTransactionTableMetadata方法应该返回false
+    // Arrange // 准备测试数据，创建一个缺少事务ID列的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
+    // the 'Attribute.ID' column is missing // 注释说明缺少事务ID列
+    TableMetadata metadata = // 创建缺少事务ID列的事务表元数据
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREFIX + FOO, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act
-    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata);
+    // Act // 调用被测试方法，判断是否为事务表元数据
+    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata); // 使用ConsensusCommitUtils工具类判断给定的元数据是否为事务表元数据
 
-    // Assert
-    assertThat(actual).isFalse();
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual).isFalse(); // 使用AssertJ断言验证判断结果为false
   }
 
   @Test
   public void
-      isTransactionTableMetadata_TransactionTableMetadataWithoutProperBeforeColumnGiven_shouldReturnFalse() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+      isTransactionTableMetadata_TransactionTableMetadataWithoutProperAfterColumnGiven_shouldReturnFalse() { // 测试方法：验证当给定的事务表元数据存在前像列但缺少对应的后像列时，isTransactionTableMetadata方法应该返回false
+    // Arrange // 准备测试数据，创建一个存在前像列但缺少对应后像列的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String FOO = "foo"; // 定义foo列名常量
 
-    // the 'balance' column exists but the 'before_balance' column is missing
-    TableMetadata metadata =
+    // the 'before_foo' column exists but the 'foo' column is missing // 注释说明存在before_foo列但缺少foo列
+    TableMetadata metadata = // 创建存在前像列但缺少后像列的事务表元数据
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(Attribute.BEFORE_PREFIX + FOO, DataType.TEXT) // 添加foo列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act
-    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata);
+    // Act // 调用被测试方法，判断是否为事务表元数据
+    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata); // 使用ConsensusCommitUtils工具类判断给定的元数据是否为事务表元数据
 
-    // Assert
-    assertThat(actual).isFalse();
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual).isFalse(); // 使用AssertJ断言验证判断结果为false
   }
 
   @Test
   public void
-      removeTransactionMetaColumns_TransactionTableMetadataWithoutProperBeforeColumnGiven_shouldReturnFalse() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+      isTransactionTableMetadata_TransactionTableMetadataWithoutProperBeforeColumnGiven_shouldReturnFalse() { // 测试方法：验证当给定的事务表元数据存在后像列但缺少对应的前像列时，isTransactionTableMetadata方法应该返回false
+    // Arrange // 准备测试数据，创建一个存在后像列但缺少前像列的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
 
-    TableMetadata metadata =
+    // the 'balance' column exists but the 'before_balance' column is missing // 注释说明存在balance列但缺少before_balance列
+    TableMetadata metadata = // 创建存在后像列但缺少前像列的事务表元数据
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act
-    TableMetadata actual = ConsensusCommitUtils.removeTransactionMetaColumns(metadata);
+    // Act // 调用被测试方法，判断是否为事务表元数据
+    boolean actual = ConsensusCommitUtils.isTransactionTableMetadata(metadata); // 使用ConsensusCommitUtils工具类判断给定的元数据是否为事务表元数据
 
-    // Assert
-    assertThat(actual)
-        .isEqualTo(
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual).isFalse(); // 使用AssertJ断言验证判断结果为false
+  }
+
+  @Test
+  public void
+      removeTransactionMetaColumns_TransactionTableMetadataWithoutProperBeforeColumnGiven_shouldReturnFalse() { // 测试方法：验证removeTransactionMetaColumns方法能够正确从事务表元数据中移除所有事务元数据列，返回原始表的元数据
+    // Arrange // 准备测试数据，创建一个完整的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
+
+    TableMetadata metadata = // 创建事务表的元数据对象，包含所有事务元数据列
+        TableMetadata.newBuilder()
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
+
+    // Act // 调用被测试方法，从事务表元数据中移除所有事务元数据列
+    TableMetadata actual = ConsensusCommitUtils.removeTransactionMetaColumns(metadata); // 使用ConsensusCommitUtils工具类从事务表元数据中移除所有事务元数据列
+
+    // Assert // 验证实际结果与期望结果是否一致
+    assertThat(actual) // 使用AssertJ断言验证移除事务元数据列后的结果
+        .isEqualTo( // 与期望的结果进行比较
             TableMetadata.newBuilder()
-                .addColumn(ACCOUNT_ID, DataType.INT)
-                .addColumn(ACCOUNT_TYPE, DataType.INT)
-                .addColumn(BALANCE, DataType.INT)
-                .addPartitionKey(ACCOUNT_ID)
-                .addClusteringKey(ACCOUNT_TYPE)
-                .build());
+                .addColumn(ACCOUNT_ID, DataType.INT) // 期望只包含账户ID列
+                .addColumn(ACCOUNT_TYPE, DataType.INT) // 期望只包含账户类型列
+                .addColumn(BALANCE, DataType.INT) // 期望只包含余额列
+                .addPartitionKey(ACCOUNT_ID) // 期望指定账户ID为分区键
+                .addClusteringKey(ACCOUNT_TYPE) // 期望指定账户类型为聚类键
+                .build()); // 构建期望的表元数据对象
   }
 
   @Test
-  public void isTransactionMetaColumn_TableMetadataGiven_shouldReturnProperResult() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+  public void isTransactionMetaColumn_TableMetadataGiven_shouldReturnProperResult() { // 测试方法：验证isTransactionMetaColumn方法能够正确判断给定的列名是否为事务元数据列
+    // Arrange // 准备测试数据，创建一个完整的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建事务表的元数据对象，包含所有事务元数据列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act Assert
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_ID, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_TYPE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(BALANCE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.ID, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.STATE, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.VERSION, metadata)).isTrue();
+    // Act Assert // 执行并断言，验证各个列是否被正确识别为事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_ID, metadata)).isFalse(); // 验证账户ID列不是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_TYPE, metadata)).isFalse(); // 验证账户类型列不是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(BALANCE, metadata)).isFalse(); // 验证余额列不是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.ID, metadata)).isTrue(); // 验证事务ID列是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.STATE, metadata)).isTrue(); // 验证事务状态列是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.VERSION, metadata)).isTrue(); // 验证事务版本列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.PREPARED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证准备时间戳列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.COMMITTED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证提交时间戳列是事务元数据列
     assertThat(
             ConsensusCommitUtils.isTransactionMetaColumn(
-                Attribute.BEFORE_PREFIX + BALANCE, metadata))
+                Attribute.BEFORE_PREFIX + BALANCE, metadata)) // 验证余额列的前像列是事务元数据列
         .isTrue();
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_ID, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务ID的前像列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_STATE, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务状态的前像列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_VERSION, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务版本的前像列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_PREPARED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证准备时间戳的前像列是事务元数据列
     assertThat(
-            ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_COMMITTED_AT, metadata))
+            ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_COMMITTED_AT, metadata)) // 验证提交时间戳的前像列是事务元数据列
         .isTrue();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn("aaa", metadata)).isFalse();
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn("aaa", metadata)).isFalse(); // 验证不存在的列不是事务元数据列
   }
 
   @Test
-  public void isTransactionMetaColumn_ResultGiven_shouldReturnProperResult() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+  public void isTransactionMetaColumn_ResultGiven_shouldReturnProperResult() { // 测试方法：验证isTransactionMetaColumn方法能够正确判断给定的列名是否为事务元数据列（测试方法名与上一个相同，可能是重复测试）
+    // Arrange // 准备测试数据，创建一个完整的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建事务表的元数据对象，包含所有事务元数据列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act Assert
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_ID, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_TYPE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(BALANCE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.ID, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.STATE, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.VERSION, metadata)).isTrue();
+    // Act Assert // 执行并断言，验证各个列是否被正确识别为事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_ID, metadata)).isFalse(); // 验证账户ID列不是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(ACCOUNT_TYPE, metadata)).isFalse(); // 验证账户类型列不是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(BALANCE, metadata)).isFalse(); // 验证余额列不是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.ID, metadata)).isTrue(); // 验证事务ID列是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.STATE, metadata)).isTrue(); // 验证事务状态列是事务元数据列
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.VERSION, metadata)).isTrue(); // 验证事务版本列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.PREPARED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证准备时间戳列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.COMMITTED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证提交时间戳列是事务元数据列
     assertThat(
             ConsensusCommitUtils.isTransactionMetaColumn(
-                Attribute.BEFORE_PREFIX + BALANCE, metadata))
+                Attribute.BEFORE_PREFIX + BALANCE, metadata)) // 验证余额列的前像列是事务元数据列
         .isTrue();
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_ID, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务ID的前像列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_STATE, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务状态的前像列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_VERSION, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务版本的前像列是事务元数据列
     assertThat(ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_PREPARED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证准备时间戳的前像列是事务元数据列
     assertThat(
-            ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_COMMITTED_AT, metadata))
+            ConsensusCommitUtils.isTransactionMetaColumn(Attribute.BEFORE_COMMITTED_AT, metadata)) // 验证提交时间戳的前像列是事务元数据列
         .isTrue();
-    assertThat(ConsensusCommitUtils.isTransactionMetaColumn("aaa", metadata)).isFalse();
+    assertThat(ConsensusCommitUtils.isTransactionMetaColumn("aaa", metadata)).isFalse(); // 验证不存在的列不是事务元数据列
   }
 
   @Test
-  public void isBeforeImageColumn_ResultGiven_shouldReturnProperResult() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+  public void isBeforeImageColumn_ResultGiven_shouldReturnProperResult() { // 测试方法：验证isBeforeImageColumn方法能够正确判断给定的列名是否为前像列
+    // Arrange // 准备测试数据，创建一个完整的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建事务表的元数据对象，包含所有事务元数据列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act Assert
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(ACCOUNT_ID, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(ACCOUNT_TYPE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(BALANCE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.ID, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.STATE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.VERSION, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.PREPARED_AT, metadata)).isFalse();
+    // Act Assert // 执行并断言，验证各个列是否被正确识别为前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(ACCOUNT_ID, metadata)).isFalse(); // 验证账户ID列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(ACCOUNT_TYPE, metadata)).isFalse(); // 验证账户类型列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(BALANCE, metadata)).isFalse(); // 验证余额列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.ID, metadata)).isFalse(); // 验证事务ID列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.STATE, metadata)).isFalse(); // 验证事务状态列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.VERSION, metadata)).isFalse(); // 验证事务版本列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.PREPARED_AT, metadata)).isFalse(); // 验证准备时间戳列不是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.COMMITTED_AT, metadata))
-        .isFalse();
+        .isFalse(); // 验证提交时间戳列不是前像列
     assertThat(
-            ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_PREFIX + BALANCE, metadata))
+            ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_PREFIX + BALANCE, metadata)) // 验证余额列的前像列是前像列
         .isTrue();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_ID, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_STATE, metadata)).isTrue();
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_ID, metadata)).isTrue(); // 验证事务ID的前像列是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_STATE, metadata)).isTrue(); // 验证事务状态的前像列是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_VERSION, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务版本的前像列是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_PREPARED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证准备时间戳的前像列是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_COMMITTED_AT, metadata))
-        .isTrue();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn("aaa", metadata)).isFalse();
+        .isTrue(); // 验证提交时间戳的前像列是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn("aaa", metadata)).isFalse(); // 验证不存在的列不是前像列
   }
 
   @Test
   public void
-      isBeforeImageColumn_PartitionKeyAndClusteringKeyWithBeforePrefixGiven_shouldReturnProperResult() {
-    // Arrange
-    TableMetadata metadata =
+      isBeforeImageColumn_PartitionKeyAndClusteringKeyWithBeforePrefixGiven_shouldReturnProperResult() { // 测试方法：验证当分区键和聚类键带有"before_"前缀时，isBeforeImageColumn方法能够正确判断这些列不是前像列（因为它们是主键，不应该有前像版本）
+    // Arrange // 准备测试数据，创建一个包含带有"before_"前缀的主键列的事务表元数据
+    TableMetadata metadata = // 创建包含带有"before_"前缀的主键列的事务表元数据
         TableMetadata.newBuilder()
-            .addColumn("partitionKey", DataType.INT)
-            .addColumn("before_partitionKey", DataType.INT)
-            .addColumn("clusteringKey", DataType.INT)
-            .addColumn("before_clusteringKey", DataType.INT)
-            .addColumn("col", DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + "col", DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey("partitionKey")
-            .addPartitionKey("before_partitionKey")
-            .addClusteringKey("clusteringKey")
-            .addClusteringKey("before_clusteringKey")
-            .build();
+            .addColumn("partitionKey", DataType.INT) // 添加分区键列
+            .addColumn("before_partitionKey", DataType.INT) // 添加带有"before_"前缀的分区键列
+            .addColumn("clusteringKey", DataType.INT) // 添加聚类键列
+            .addColumn("before_clusteringKey", DataType.INT) // 添加带有"before_"前缀的聚类键列
+            .addColumn("col", DataType.INT) // 添加普通列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + "col", DataType.INT) // 添加普通列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey("partitionKey") // 指定分区键
+            .addPartitionKey("before_partitionKey") // 指定带有"before_"前缀的列也为分区键（这可能是为了测试特殊情况）
+            .addClusteringKey("clusteringKey") // 指定聚类键
+            .addClusteringKey("before_clusteringKey") // 指定带有"before_"前缀的列也为聚类键（这可能是为了测试特殊情况）
+            .build(); // 构建表元数据对象
 
-    // Act Assert
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn("partitionKey", metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn("before_partitionKey", metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn("clusteringKey", metadata)).isFalse();
+    // Act Assert // 执行并断言，验证各个列是否被正确识别为前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn("partitionKey", metadata)).isFalse(); // 验证分区键列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn("before_partitionKey", metadata)).isFalse(); // 验证带有"before_"前缀的分区键列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn("clusteringKey", metadata)).isFalse(); // 验证聚类键列不是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn("before_clusteringKey", metadata))
-        .isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn("col", metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.ID, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.STATE, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.VERSION, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.PREPARED_AT, metadata)).isFalse();
+        .isFalse(); // 验证带有"before_"前缀的聚类键列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn("col", metadata)).isFalse(); // 验证普通列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.ID, metadata)).isFalse(); // 验证事务ID列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.STATE, metadata)).isFalse(); // 验证事务状态列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.VERSION, metadata)).isFalse(); // 验证事务版本列不是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.PREPARED_AT, metadata)).isFalse(); // 验证准备时间戳列不是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.COMMITTED_AT, metadata))
-        .isFalse();
+        .isFalse(); // 验证提交时间戳列不是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_PREFIX + "col", metadata))
-        .isTrue();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_ID, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_STATE, metadata)).isTrue();
+        .isTrue(); // 验证普通列的前像列是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_ID, metadata)).isTrue(); // 验证事务ID的前像列是前像列
+    assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_STATE, metadata)).isTrue(); // 验证事务状态的前像列是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_VERSION, metadata))
-        .isTrue();
+        .isTrue(); // 验证事务版本的前像列是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_PREPARED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证准备时间戳的前像列是前像列
     assertThat(ConsensusCommitUtils.isBeforeImageColumn(Attribute.BEFORE_COMMITTED_AT, metadata))
-        .isTrue();
+        .isTrue(); // 验证提交时间戳的前像列是前像列
   }
 
   @Test
-  public void isAfterImageColumn_ResultGiven_shouldReturnProperResult() {
-    // Arrange
-    final String ACCOUNT_ID = "account_id";
-    final String ACCOUNT_TYPE = "account_type";
-    final String BALANCE = "balance";
+  public void isAfterImageColumn_ResultGiven_shouldReturnProperResult() { // 测试方法：验证isAfterImageColumn方法能够正确判断给定的列名是否为后像列
+    // Arrange // 准备测试数据，创建一个完整的事务表元数据
+    final String ACCOUNT_ID = "account_id"; // 定义账户ID列名常量
+    final String ACCOUNT_TYPE = "account_type"; // 定义账户类型列名常量
+    final String BALANCE = "balance"; // 定义余额列名常量
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建事务表的元数据对象，包含所有事务元数据列
         TableMetadata.newBuilder()
-            .addColumn(ACCOUNT_ID, DataType.INT)
-            .addColumn(ACCOUNT_TYPE, DataType.INT)
-            .addColumn(BALANCE, DataType.INT)
-            .addColumn(Attribute.ID, DataType.TEXT)
-            .addColumn(Attribute.STATE, DataType.INT)
-            .addColumn(Attribute.VERSION, DataType.INT)
-            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT)
-            .addColumn(Attribute.BEFORE_ID, DataType.TEXT)
-            .addColumn(Attribute.BEFORE_STATE, DataType.INT)
-            .addColumn(Attribute.BEFORE_VERSION, DataType.INT)
-            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT)
-            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT)
-            .addPartitionKey(ACCOUNT_ID)
-            .addClusteringKey(ACCOUNT_TYPE)
-            .build();
+            .addColumn(ACCOUNT_ID, DataType.INT) // 添加账户ID列
+            .addColumn(ACCOUNT_TYPE, DataType.INT) // 添加账户类型列
+            .addColumn(BALANCE, DataType.INT) // 添加余额列
+            .addColumn(Attribute.ID, DataType.TEXT) // 添加事务ID列
+            .addColumn(Attribute.STATE, DataType.INT) // 添加事务状态列
+            .addColumn(Attribute.VERSION, DataType.INT) // 添加事务版本列
+            .addColumn(Attribute.PREPARED_AT, DataType.BIGINT) // 添加准备时间戳列
+            .addColumn(Attribute.COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳列
+            .addColumn(Attribute.BEFORE_PREFIX + BALANCE, DataType.INT) // 添加余额列的前像列
+            .addColumn(Attribute.BEFORE_ID, DataType.TEXT) // 添加事务ID的前像列
+            .addColumn(Attribute.BEFORE_STATE, DataType.INT) // 添加事务状态的前像列
+            .addColumn(Attribute.BEFORE_VERSION, DataType.INT) // 添加事务版本的前像列
+            .addColumn(Attribute.BEFORE_PREPARED_AT, DataType.BIGINT) // 添加准备时间戳的前像列
+            .addColumn(Attribute.BEFORE_COMMITTED_AT, DataType.BIGINT) // 添加提交时间戳的前像列
+            .addPartitionKey(ACCOUNT_ID) // 指定账户ID为分区键
+            .addClusteringKey(ACCOUNT_TYPE) // 指定账户类型为聚类键
+            .build(); // 构建表元数据对象
 
-    // Act Assert
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(ACCOUNT_ID, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(ACCOUNT_TYPE, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(BALANCE, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.ID, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.STATE, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.VERSION, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.PREPARED_AT, metadata)).isTrue();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.COMMITTED_AT, metadata)).isTrue();
+    // Act Assert // 执行并断言，验证各个列是否被正确识别为后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(ACCOUNT_ID, metadata)).isTrue(); // 验证账户ID列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(ACCOUNT_TYPE, metadata)).isTrue(); // 验证账户类型列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(BALANCE, metadata)).isTrue(); // 验证余额列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.ID, metadata)).isTrue(); // 验证事务ID列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.STATE, metadata)).isTrue(); // 验证事务状态列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.VERSION, metadata)).isTrue(); // 验证事务版本列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.PREPARED_AT, metadata)).isTrue(); // 验证准备时间戳列是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.COMMITTED_AT, metadata)).isTrue(); // 验证提交时间戳列是后像列
     assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_PREFIX + BALANCE, metadata))
-        .isFalse();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_ID, metadata)).isFalse();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_STATE, metadata)).isFalse();
+        .isFalse(); // 验证余额列的前像列不是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_ID, metadata)).isFalse(); // 验证事务ID的前像列不是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_STATE, metadata)).isFalse(); // 验证事务状态的前像列不是后像列
     assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_VERSION, metadata))
-        .isFalse();
+        .isFalse(); // 验证事务版本的前像列不是后像列
     assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_PREPARED_AT, metadata))
-        .isFalse();
+        .isFalse(); // 验证准备时间戳的前像列不是后像列
     assertThat(ConsensusCommitUtils.isAfterImageColumn(Attribute.BEFORE_COMMITTED_AT, metadata))
-        .isFalse();
-    assertThat(ConsensusCommitUtils.isAfterImageColumn("aaa", metadata)).isFalse();
+        .isFalse(); // 验证提交时间戳的前像列不是后像列
+    assertThat(ConsensusCommitUtils.isAfterImageColumn("aaa", metadata)).isFalse(); // 验证不存在的列不是后像列
   }
 
   @Test
-  void getNextTxVersion_NullGiven_shouldReturnInitialVersion() {
-    // Act Assert
-    assertThat(ConsensusCommitUtils.getNextTxVersion(null)).isEqualTo(1);
+  void getNextTxVersion_NullGiven_shouldReturnInitialVersion() { // 测试方法：验证当传入null作为当前版本时，getNextTxVersion方法应该返回初始版本号1
+    // Act Assert // 执行并断言
+    assertThat(ConsensusCommitUtils.getNextTxVersion(null)).isEqualTo(1); // 验证当传入null时，返回的下一个版本号为1
   }
 
   @Test
-  void getNextTxVersion_OneGiven_shouldReturnNextVersion() {
-    // Act Assert
-    assertThat(ConsensusCommitUtils.getNextTxVersion(1)).isEqualTo(2);
+  void getNextTxVersion_OneGiven_shouldReturnNextVersion() { // 测试方法：验证当传入版本号1时，getNextTxVersion方法应该返回下一个版本号2
+    // Act Assert // 执行并断言
+    assertThat(ConsensusCommitUtils.getNextTxVersion(1)).isEqualTo(2); // 验证当传入版本号1时，返回的下一个版本号为2
   }
 
   @Test
-  void getNextTxVersion_LargeValueGiven_shouldReturnNextVersion() {
-    // Act Assert
-    assertThat(ConsensusCommitUtils.getNextTxVersion(100000)).isEqualTo(100001);
+  void getNextTxVersion_LargeValueGiven_shouldReturnNextVersion() { // 测试方法：验证当传入较大的版本号时，getNextTxVersion方法能够正确返回下一个版本号
+    // Act Assert // 执行并断言
+    assertThat(ConsensusCommitUtils.getNextTxVersion(100000)).isEqualTo(100001); // 验证当传入版本号100000时，返回的下一个版本号为100001
   }
 
   @Test
-  public void createAfterImageColumnsFromBeforeImage_shouldExtractCorrectly() {
-    // Arrange
-    Map<String, Column<?>> columns = new HashMap<>();
-    Set<String> beforeImageColumnNames = new HashSet<>();
-    beforeImageColumnNames.add("before_balance");
-    beforeImageColumnNames.add("before_name");
+  public void createAfterImageColumnsFromBeforeImage_shouldExtractCorrectly() { // 测试方法：验证createAfterImageColumnsFromBeforeImage方法能够从前像列中正确提取并创建后像列
+    // Arrange // 准备测试数据
+    Map<String, Column<?>> columns = new HashMap<>(); // 创建一个空的列映射，用于存储结果
+    Set<String> beforeImageColumnNames = new HashSet<>(); // 创建一个集合，用于存储前像列名
+    beforeImageColumnNames.add("before_balance"); // 添加余额的前像列名
+    beforeImageColumnNames.add("before_name"); // 添加名称的前像列名
 
-    Map<String, Column<?>> resultColumns = new HashMap<>();
-    resultColumns.put("before_balance", IntColumn.of("before_balance", 1000));
-    resultColumns.put("before_name", TextColumn.of("before_name", "Alice"));
-    resultColumns.put("account_id", IntColumn.of("account_id", 123)); // Not a before column
+    Map<String, Column<?>> resultColumns = new HashMap<>(); // 创建结果列映射，模拟TransactionResult中的列
+    resultColumns.put("before_balance", IntColumn.of("before_balance", 1000)); // 添加余额的前像列，值为1000
+    resultColumns.put("before_name", TextColumn.of("before_name", "Alice")); // 添加名称的前像列，值为Alice
+    resultColumns.put("account_id", IntColumn.of("account_id", 123)); // 添加账户ID列，值为123，这不是前像列
 
-    TransactionResult result = mock(TransactionResult.class);
-    when(result.getColumns()).thenReturn(resultColumns);
+    TransactionResult result = mock(TransactionResult.class); // 创建TransactionResult的模拟对象
+    when(result.getColumns()).thenReturn(resultColumns); // 设置模拟对象返回结果列映射
 
-    // Act
+    // Act // 调用被测试方法，从前像列创建后像列
     ConsensusCommitUtils.createAfterImageColumnsFromBeforeImage(
-        columns, result, beforeImageColumnNames);
+        columns, result, beforeImageColumnNames); // 使用ConsensusCommitUtils工具类从前像列创建后像列
 
-    // Assert
-    assertThat(columns).hasSize(2);
-    assertThat(columns).containsKey("balance");
-    assertThat(columns).containsKey("name");
-    assertThat(columns.get("balance").getIntValue()).isEqualTo(1000);
-    assertThat(columns.get("name").getTextValue()).isEqualTo("Alice");
-    assertThat(columns).doesNotContainKey("account_id");
+    // Assert // 验证结果
+    assertThat(columns).hasSize(2); // 验证结果映射中有2个列
+    assertThat(columns).containsKey("balance"); // 验证结果映射中包含balance列
+    assertThat(columns).containsKey("name"); // 验证结果映射中包含name列
+    assertThat(columns.get("balance").getIntValue()).isEqualTo(1000); // 验证balance列的值为1000
+    assertThat(columns.get("name").getTextValue()).isEqualTo("Alice"); // 验证name列的值为Alice
+    assertThat(columns).doesNotContainKey("account_id"); // 验证结果映射中不包含account_id列
   }
 
   @Test
   public void
-      createAfterImageColumnsFromBeforeImage_versionColumnWithZero_shouldCreateNullVersion() {
-    // Arrange
-    Map<String, Column<?>> columns = new HashMap<>();
-    Set<String> beforeImageColumnNames = new HashSet<>();
-    beforeImageColumnNames.add("before_tx_version");
+      createAfterImageColumnsFromBeforeImage_versionColumnWithZero_shouldCreateNullVersion() { // 测试方法：验证当版本列的值为0时，createAfterImageColumnsFromBeforeImage方法应该创建一个null值的版本列
+    // Arrange // 准备测试数据
+    Map<String, Column<?>> columns = new HashMap<>(); // 创建一个空的列映射，用于存储结果
+    Set<String> beforeImageColumnNames = new HashSet<>(); // 创建一个集合，用于存储前像列名
+    beforeImageColumnNames.add("before_tx_version"); // 添加事务版本的前像列名
 
-    Map<String, Column<?>> resultColumns = new HashMap<>();
-    resultColumns.put("before_tx_version", IntColumn.of("before_tx_version", 0));
+    Map<String, Column<?>> resultColumns = new HashMap<>(); // 创建结果列映射，模拟TransactionResult中的列
+    resultColumns.put("before_tx_version", IntColumn.of("before_tx_version", 0)); // 添加事务版本的前像列，值为0
 
-    TransactionResult result = mock(TransactionResult.class);
-    when(result.getColumns()).thenReturn(resultColumns);
+    TransactionResult result = mock(TransactionResult.class); // 创建TransactionResult的模拟对象
+    when(result.getColumns()).thenReturn(resultColumns); // 设置模拟对象返回结果列映射
 
-    // Act
+    // Act // 调用被测试方法，从前像列创建后像列
     ConsensusCommitUtils.createAfterImageColumnsFromBeforeImage(
-        columns, result, beforeImageColumnNames);
+        columns, result, beforeImageColumnNames); // 使用ConsensusCommitUtils工具类从前像列创建后像列
 
-    // Assert
-    assertThat(columns).hasSize(1);
-    assertThat(columns).containsKey("tx_version");
-    assertThat(columns.get("tx_version").hasNullValue()).isTrue();
+    // Assert // 验证结果
+    assertThat(columns).hasSize(1); // 验证结果映射中有1个列
+    assertThat(columns).containsKey("tx_version"); // 验证结果映射中包含tx_version列
+    assertThat(columns.get("tx_version").hasNullValue()).isTrue(); // 验证tx_version列的值为null
   }
 
   @Test
-  public void createAfterImageColumnsFromBeforeImage_versionColumnWithNonZero_shouldCopyValue() {
-    // Arrange
-    Map<String, Column<?>> columns = new HashMap<>();
-    Set<String> beforeImageColumnNames = new HashSet<>();
-    beforeImageColumnNames.add("before_tx_version");
+  public void createAfterImageColumnsFromBeforeImage_versionColumnWithNonZero_shouldCopyValue() { // 测试方法：验证当版本列的值不为0时，createAfterImageColumnsFromBeforeImage方法应该复制该值
+    // Arrange // 准备测试数据
+    Map<String, Column<?>> columns = new HashMap<>(); // 创建一个空的列映射，用于存储结果
+    Set<String> beforeImageColumnNames = new HashSet<>(); // 创建一个集合，用于存储前像列名
+    beforeImageColumnNames.add("before_tx_version"); // 添加事务版本的前像列名
 
-    Map<String, Column<?>> resultColumns = new HashMap<>();
-    resultColumns.put("before_tx_version", IntColumn.of("before_tx_version", 5));
+    Map<String, Column<?>> resultColumns = new HashMap<>(); // 创建结果列映射，模拟TransactionResult中的列
+    resultColumns.put("before_tx_version", IntColumn.of("before_tx_version", 5)); // 添加事务版本的前像列，值为5
 
-    TransactionResult result = mock(TransactionResult.class);
-    when(result.getColumns()).thenReturn(resultColumns);
+    TransactionResult result = mock(TransactionResult.class); // 创建TransactionResult的模拟对象
+    when(result.getColumns()).thenReturn(resultColumns); // 设置模拟对象返回结果列映射
 
-    // Act
+    // Act // 调用被测试方法，从前像列创建后像列
     ConsensusCommitUtils.createAfterImageColumnsFromBeforeImage(
-        columns, result, beforeImageColumnNames);
+        columns, result, beforeImageColumnNames); // 使用ConsensusCommitUtils工具类从前像列创建后像列
 
-    // Assert
-    assertThat(columns).hasSize(1);
-    assertThat(columns).containsKey("tx_version");
-    assertThat(columns.get("tx_version").hasNullValue()).isFalse();
-    assertThat(columns.get("tx_version").getIntValue()).isEqualTo(5);
+    // Assert // 验证结果
+    assertThat(columns).hasSize(1); // 验证结果映射中有1个列
+    assertThat(columns).containsKey("tx_version"); // 验证结果映射中包含tx_version列
+    assertThat(columns.get("tx_version").hasNullValue()).isFalse(); // 验证tx_version列的值不为null
+    assertThat(columns.get("tx_version").getIntValue()).isEqualTo(5); // 验证tx_version列的值为5
   }
 
   @Test
-  public void prepareGetForStorage_GetWithoutConjunctions_shouldReturnPreparedGet() {
-    // Arrange
-    Get get =
+  public void prepareGetForStorage_GetWithoutConjunctions_shouldReturnPreparedGet() { // 测试方法：验证当Get操作不包含条件时，prepareGetForStorage方法应该返回设置了LINEARIZABLE一致性的Get操作
+    // Arrange // 准备测试数据
+    Get get = // 创建一个Get操作，包含命名空间、表名、分区键和投影列
         Get.newBuilder()
-            .namespace("ns")
-            .table("tbl")
-            .partitionKey(Key.ofText("pk", "key1"))
-            .projections("col1", "col2")
-            .build();
+            .namespace("ns") // 设置命名空间为ns
+            .table("tbl") // 设置表名为tbl
+            .partitionKey(Key.ofText("pk", "key1")) // 设置分区键
+            .projections("col1", "col2") // 设置投影列
+            .build(); // 构建Get操作
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建表元数据
         TableMetadata.newBuilder()
-            .addColumn("pk", DataType.TEXT)
-            .addColumn("col1", DataType.INT)
-            .addColumn("col2", DataType.TEXT)
-            .addPartitionKey("pk")
-            .build();
+            .addColumn("pk", DataType.TEXT) // 添加分区键列
+            .addColumn("col1", DataType.INT) // 添加第一列
+            .addColumn("col2", DataType.TEXT) // 添加第二列
+            .addPartitionKey("pk") // 指定分区键
+            .build(); // 构建表元数据
 
-    // Act
-    Get actual = ConsensusCommitUtils.prepareGetForStorage(get, metadata);
+    // Act // 调用被测试方法，准备Get操作用于存储
+    Get actual = ConsensusCommitUtils.prepareGetForStorage(get, metadata); // 使用ConsensusCommitUtils工具类准备Get操作用于存储
 
-    // Assert
-    assertThat(actual)
-        .isEqualTo(
+    // Assert // 验证结果
+    assertThat(actual) // 使用AssertJ断言验证实际的Get操作
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofText("pk", "key1"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间为ns
+                .table("tbl") // 期望的表名为tbl
+                .partitionKey(Key.ofText("pk", "key1")) // 期望的分区键
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别为LINEARIZABLE
+                .build()); // 构建期望的Get操作
   }
 
   @Test
-  public void prepareGetForStorage_GetWithConjunctions_shouldConvertConjunctions() {
-    // Arrange
-    TableMetadata metadata =
-        ConsensusCommitUtils.buildTransactionTableMetadata(
+  public void prepareGetForStorage_GetWithConjunctions_shouldConvertConjunctions() { // 测试方法：验证当Get操作包含条件时，prepareGetForStorage方法应该正确转换条件，为每个条件添加前像列的OR条件
+    // Arrange // 准备测试数据
+    TableMetadata metadata = // 创建事务表元数据
+        ConsensusCommitUtils.buildTransactionTableMetadata( // 使用ConsensusCommitUtils工具类构建事务表元数据
             TableMetadata.newBuilder()
-                .addColumn("pk", DataType.INT)
-                .addColumn("ck", DataType.INT)
-                .addColumn("col1", DataType.INT)
-                .addColumn("col2", DataType.INT)
-                .addColumn("col3", DataType.INT)
-                .addColumn("col4", DataType.TEXT)
-                .addPartitionKey("pk")
-                .addClusteringKey("ck")
-                .addSecondaryIndex("col3")
-                .build());
+                .addColumn("pk", DataType.INT) // 添加分区键列
+                .addColumn("ck", DataType.INT) // 添加聚类键列
+                .addColumn("col1", DataType.INT) // 添加第一列
+                .addColumn("col2", DataType.INT) // 添加第二列
+                .addColumn("col3", DataType.INT) // 添加第三列
+                .addColumn("col4", DataType.TEXT) // 添加第四列
+                .addPartitionKey("pk") // 指定分区键
+                .addClusteringKey("ck") // 指定聚类键
+                .addSecondaryIndex("col3") // 添加二级索引
+                .build()); // 构建表元数据
 
-    // Act Assert
+    // Act Assert // 执行并断言，验证各种条件转换是否正确
 
-    // Single condition
+    // Single condition // 测试单个条件
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col1").isEqualToInt(10)) // 设置条件：col1等于10
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
-                .where(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
+                .where(column("col1").isEqualToInt(10)) // 期望的条件：col1等于10
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件：before_col1等于10
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // AND condition
+    // AND condition // 测试AND条件
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col1").isEqualToInt(10))
-                    .and(column("col2").isGreaterThanInt(20))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col1").isEqualToInt(10)) // 设置第一个条件
+                    .and(column("col2").isGreaterThanInt(20)) // 设置第二个条件，使用AND连接
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
                 .where(
                     condition(column("col1").isEqualToInt(10))
                         .and(column("col2").isGreaterThanInt(20))
-                        .build())
+                        .build()) // 期望的第一个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
                         .and(column(Attribute.BEFORE_PREFIX + "col2").isGreaterThanInt(20))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第二个条件组合（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // OR condition
+    // OR condition // 测试OR条件
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col1").isEqualToInt(10))
-                    .or(column("col2").isEqualToInt(30))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col1").isEqualToInt(10)) // 设置第一个条件
+                    .or(column("col2").isEqualToInt(30)) // 设置第二个条件，使用OR连接
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
-                .where(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .or(column("col2").isEqualToInt(30))
-                .or(column(Attribute.BEFORE_PREFIX + "col2").isEqualToInt(30))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
+                .where(column("col1").isEqualToInt(10)) // 期望的第一个条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（前像列）
+                .or(column("col2").isEqualToInt(30)) // 期望的第二个条件
+                .or(column(Attribute.BEFORE_PREFIX + "col2").isEqualToInt(30)) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // Complex condition (AND + OR)
+    // Complex condition (AND + OR) // 测试复杂条件（AND + OR）
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
                     .where(
                         condition(column("col1").isGreaterThanInt(10))
                             .and(column("col1").isLessThanInt(20))
-                            .build())
+                            .build()) // 设置第一个条件组合：col1大于10且小于20
                     .or(
                         condition(column("col2").isGreaterThanInt(30))
                             .and(column("col2").isLessThanOrEqualToInt(40))
-                            .build())
-                    .build(),
-                metadata))
-        .isEqualTo(
+                            .build()) // 设置第二个条件组合：col2大于30且小于等于40
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
                 .where(
                     condition(column("col1").isGreaterThanInt(10))
                         .and(column("col1").isLessThanInt(20))
-                        .build())
+                        .build()) // 期望的第一个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col1").isGreaterThanInt(10))
                         .and(column(Attribute.BEFORE_PREFIX + "col1").isLessThanInt(20))
-                        .build())
+                        .build()) // 期望的第二个条件组合（前像列）
                 .or(
                     condition(column("col2").isGreaterThanInt(30))
                         .and(column("col2").isLessThanOrEqualToInt(40))
-                        .build())
+                        .build()) // 期望的第三个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col2").isGreaterThanInt(30))
                         .and(column(Attribute.BEFORE_PREFIX + "col2").isLessThanOrEqualToInt(40))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第四个条件组合（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // LIKE expression (should be converted)
+    // LIKE expression (should be converted) // 测试LIKE表达式（应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col4").isLikeText("pattern%"))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col4").isLikeText("pattern%")) // 设置LIKE条件
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
-                .where(column("col4").isLikeText("pattern%"))
-                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("pattern%"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
+                .where(column("col4").isLikeText("pattern%")) // 期望的LIKE条件
+                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("pattern%")) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // LIKE expression with escape (should be converted)
+    // LIKE expression with escape (should be converted) // 测试带转义字符的LIKE表达式（应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col4").isLikeText("%pattern%", "\\"))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col4").isLikeText("%pattern%", "\\")) // 设置带转义字符的LIKE条件
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
-                .where(column("col4").isLikeText("%pattern%", "\\"))
-                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("%pattern%", "\\"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
+                .where(column("col4").isLikeText("%pattern%", "\\")) // 期望的带转义字符的LIKE条件
+                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("%pattern%", "\\")) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // Condition on secondary index (should be converted for Get)
+    // Condition on secondary index (should be converted for Get) // 测试二级索引上的条件（对于Get应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col3").isEqualToInt(300))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
-                .where(column("col3").isEqualToInt(300))
-                .or(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
+                .where(column("col3").isEqualToInt(300)) // 期望的二级索引列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300)) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
-    // Mixed condition: secondary index and non-indexed column (both should be converted for Get)
+    // Mixed condition: secondary index and non-indexed column (both should be converted for Get) // 测试混合条件：二级索引和非索引列（对于Get两者都应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col3").isEqualToInt(300))
-                    .and(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .and(column("col1").isEqualToInt(10)) // 设置非索引列的条件，使用AND连接
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
                 .where(
                     condition(column("col3").isEqualToInt(300))
                         .and(column("col1").isEqualToInt(10))
-                        .build())
+                        .build()) // 期望的第一个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300))
                         .and(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第二个条件组合（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
 
     // Mixed condition with OR: secondary index OR non-indexed column (both should be converted
-    // for Get)
+    // for Get) // 测试混合条件：二级索引OR非索引列（对于Get两者都应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareGetForStorage(
+            ConsensusCommitUtils.prepareGetForStorage( // 调用prepareGetForStorage方法
                 Get.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .clusteringKey(Key.ofInt("ck", 200))
-                    .where(column("col3").isEqualToInt(300))
-                    .or(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .clusteringKey(Key.ofInt("ck", 200)) // 设置聚类键
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .or(column("col1").isEqualToInt(10)) // 设置非索引列的条件，使用OR连接
+                    .build(), // 构建Get操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Get操作进行比较
             Get.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .clusteringKey(Key.ofInt("ck", 200))
-                .where(column("col3").isEqualToInt(300))
-                .or(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300))
-                .or(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .clusteringKey(Key.ofInt("ck", 200)) // 期望的聚类键
+                .where(column("col3").isEqualToInt(300)) // 期望的二级索引列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300)) // 期望的OR条件（前像列）
+                .or(column("col1").isEqualToInt(10)) // 期望的非索引列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Get操作
   }
 
   @Test
-  public void prepareScanForStorage_ScanWithoutConjunctionsAndLimit_shouldReturnPreparedScan() {
-    // Arrange
-    Scan scan =
+  public void prepareScanForStorage_ScanWithoutConjunctionsAndLimit_shouldReturnPreparedScan() { // 测试方法：验证当Scan操作不包含条件和限制时，prepareScanForStorage方法应该返回设置了LINEARIZABLE一致性的Scan操作
+    // Arrange // 准备测试数据
+    Scan scan = // 创建一个Scan操作，包含命名空间、表名、分区键和投影列
         Scan.newBuilder()
-            .namespace("ns")
-            .table("tbl")
-            .partitionKey(Key.ofText("pk", "key1"))
-            .projections("col1", "col2")
-            .build();
+            .namespace("ns") // 设置命名空间为ns
+            .table("tbl") // 设置表名为tbl
+            .partitionKey(Key.ofText("pk", "key1")) // 设置分区键
+            .projections("col1", "col2") // 设置投影列
+            .build(); // 构建Scan操作
 
-    TableMetadata metadata =
+    TableMetadata metadata = // 创建表元数据
         TableMetadata.newBuilder()
-            .addColumn("pk", DataType.TEXT)
-            .addColumn("col1", DataType.INT)
-            .addColumn("col2", DataType.TEXT)
-            .addPartitionKey("pk")
-            .build();
+            .addColumn("pk", DataType.TEXT) // 添加分区键列
+            .addColumn("col1", DataType.INT) // 添加第一列
+            .addColumn("col2", DataType.TEXT) // 添加第二列
+            .addPartitionKey("pk") // 指定分区键
+            .build(); // 构建表元数据
 
-    // Act
-    Scan actual = ConsensusCommitUtils.prepareScanForStorage(scan, metadata);
+    // Act // 调用被测试方法，准备Scan操作用于存储
+    Scan actual = ConsensusCommitUtils.prepareScanForStorage(scan, metadata); // 使用ConsensusCommitUtils工具类准备Scan操作用于存储
 
-    // Assert
-    assertThat(actual)
-        .isEqualTo(
+    // Assert // 验证结果
+    assertThat(actual) // 使用AssertJ断言验证实际的Scan操作
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofText("pk", "key1"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间为ns
+                .table("tbl") // 期望的表名为tbl
+                .partitionKey(Key.ofText("pk", "key1")) // 期望的分区键
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别为LINEARIZABLE
+                .build()); // 构建期望的Scan操作
   }
 
   @Test
-  public void prepareScanForStorage_ScanWithLimit_shouldRemoveLimit() {
-    // Arrange
-    Scan scan =
+  public void prepareScanForStorage_ScanWithLimit_shouldRemoveLimit() { // 测试方法：验证当Scan操作包含限制时，prepareScanForStorage方法应该移除限制
+    // Arrange // 准备测试数据
+    Scan scan = // 创建一个Scan操作，包含命名空间、表名、分区键和限制
         Scan.newBuilder()
-            .namespace("ns")
-            .table("tbl")
-            .partitionKey(Key.ofText("pk", "key1"))
-            .limit(10)
-            .build();
+            .namespace("ns") // 设置命名空间为ns
+            .table("tbl") // 设置表名为tbl
+            .partitionKey(Key.ofText("pk", "key1")) // 设置分区键
+            .limit(10) // 设置限制为10
+            .build(); // 构建Scan操作
 
-    TableMetadata metadata =
-        TableMetadata.newBuilder().addColumn("pk", DataType.TEXT).addPartitionKey("pk").build();
+    TableMetadata metadata = // 创建表元数据
+        TableMetadata.newBuilder().addColumn("pk", DataType.TEXT).addPartitionKey("pk").build(); // 添加分区键列并指定分区键
 
-    // Act
-    Scan actual = ConsensusCommitUtils.prepareScanForStorage(scan, metadata);
+    // Act // 调用被测试方法，准备Scan操作用于存储
+    Scan actual = ConsensusCommitUtils.prepareScanForStorage(scan, metadata); // 使用ConsensusCommitUtils工具类准备Scan操作用于存储
 
-    // Assert
-    assertThat(actual)
-        .isEqualTo(
+    // Assert // 验证结果
+    assertThat(actual) // 使用AssertJ断言验证实际的Scan操作
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofText("pk", "key1"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间为ns
+                .table("tbl") // 期望的表名为tbl
+                .partitionKey(Key.ofText("pk", "key1")) // 期望的分区键
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别为LINEARIZABLE
+                .build()); // 构建期望的Scan操作（不包含限制）
   }
 
   @Test
-  public void prepareScanForStorage_ScanWithConjunctions_shouldConvertConjunctions() {
-    // Arrange
-    TableMetadata metadata =
-        ConsensusCommitUtils.buildTransactionTableMetadata(
+  public void prepareScanForStorage_ScanWithConjunctions_shouldConvertConjunctions() { // 测试方法：验证当Scan操作包含条件时，prepareScanForStorage方法应该正确转换条件，为每个条件添加前像列的OR条件
+    // Arrange // 准备测试数据
+    TableMetadata metadata = // 创建事务表元数据
+        ConsensusCommitUtils.buildTransactionTableMetadata( // 使用ConsensusCommitUtils工具类构建事务表元数据
             TableMetadata.newBuilder()
-                .addColumn("pk", DataType.INT)
-                .addColumn("ck", DataType.INT)
-                .addColumn("col1", DataType.INT)
-                .addColumn("col2", DataType.INT)
-                .addColumn("col3", DataType.INT)
-                .addColumn("col4", DataType.TEXT)
-                .addPartitionKey("pk")
-                .addClusteringKey("ck")
-                .addSecondaryIndex("col3")
-                .build());
+                .addColumn("pk", DataType.INT) // 添加分区键列
+                .addColumn("ck", DataType.INT) // 添加聚类键列
+                .addColumn("col1", DataType.INT) // 添加第一列
+                .addColumn("col2", DataType.INT) // 添加第二列
+                .addColumn("col3", DataType.INT) // 添加第三列
+                .addColumn("col4", DataType.TEXT) // 添加第四列
+                .addPartitionKey("pk") // 指定分区键
+                .addClusteringKey("ck") // 指定聚类键
+                .addSecondaryIndex("col3") // 添加二级索引
+                .build()); // 构建表元数据
 
-    // Act Assert
+    // Act Assert // 执行并断言，验证各种条件转换是否正确
 
-    // Single condition
+    // Single condition // 测试单个条件
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .where(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .where(column("col1").isEqualToInt(10)) // 设置条件：col1等于10
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .where(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .where(column("col1").isEqualToInt(10)) // 期望的条件：col1等于10
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件：before_col1等于10
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // AND condition
+    // AND condition // 测试AND条件
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .where(column("col1").isEqualToInt(10))
-                    .and(column("col2").isGreaterThanInt(20))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .where(column("col1").isEqualToInt(10)) // 设置第一个条件
+                    .and(column("col2").isGreaterThanInt(20)) // 设置第二个条件，使用AND连接
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
                 .where(
                     condition(column("col1").isEqualToInt(10))
                         .and(column("col2").isGreaterThanInt(20))
-                        .build())
+                        .build()) // 期望的第一个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
                         .and(column(Attribute.BEFORE_PREFIX + "col2").isGreaterThanInt(20))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第二个条件组合（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // OR condition
+    // OR condition // 测试OR条件
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .where(column("col1").isEqualToInt(10))
-                    .or(column("col2").isEqualToInt(30))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .where(column("col1").isEqualToInt(10)) // 设置第一个条件
+                    .or(column("col2").isEqualToInt(30)) // 设置第二个条件，使用OR连接
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .where(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .or(column("col2").isEqualToInt(30))
-                .or(column(Attribute.BEFORE_PREFIX + "col2").isEqualToInt(30))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .where(column("col1").isEqualToInt(10)) // 期望的第一个条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（前像列）
+                .or(column("col2").isEqualToInt(30)) // 期望的第二个条件
+                .or(column(Attribute.BEFORE_PREFIX + "col2").isEqualToInt(30)) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // Complex condition (AND + OR)
+    // Complex condition (AND + OR) // 测试复杂条件（AND + OR）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
                     .where(
                         condition(column("col1").isGreaterThanInt(10))
                             .and(column("col1").isLessThanInt(20))
-                            .build())
+                            .build()) // 设置第一个条件组合：col1大于10且小于20
                     .or(
                         condition(column("col2").isGreaterThanInt(30))
                             .and(column("col2").isLessThanOrEqualToInt(40))
-                            .build())
-                    .build(),
-                metadata))
-        .isEqualTo(
+                            .build()) // 设置第二个条件组合：col2大于30且小于等于40
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
                 .where(
                     condition(column("col1").isGreaterThanInt(10))
                         .and(column("col1").isLessThanInt(20))
-                        .build())
+                        .build()) // 期望的第一个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col1").isGreaterThanInt(10))
                         .and(column(Attribute.BEFORE_PREFIX + "col1").isLessThanInt(20))
-                        .build())
+                        .build()) // 期望的第二个条件组合（前像列）
                 .or(
                     condition(column("col2").isGreaterThanInt(30))
                         .and(column("col2").isLessThanOrEqualToInt(40))
-                        .build())
+                        .build()) // 期望的第三个条件组合
                 .or(
                     condition(column(Attribute.BEFORE_PREFIX + "col2").isGreaterThanInt(30))
                         .and(column(Attribute.BEFORE_PREFIX + "col2").isLessThanOrEqualToInt(40))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第四个条件组合（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // LIKE expression (should be converted)
+    // LIKE expression (should be converted) // 测试LIKE表达式（应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .where(column("col4").isLikeText("pattern%"))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .where(column("col4").isLikeText("pattern%")) // 设置LIKE条件
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .where(column("col4").isLikeText("pattern%"))
-                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("pattern%"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .where(column("col4").isLikeText("pattern%")) // 期望的LIKE条件
+                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("pattern%")) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // LIKE expression with escape (should be converted)
+    // LIKE expression with escape (should be converted) // 测试带转义字符的LIKE表达式（应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .where(column("col4").isLikeText("%pattern%", "\\"))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .where(column("col4").isLikeText("%pattern%", "\\")) // 设置带转义字符的LIKE条件
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .where(column("col4").isLikeText("%pattern%", "\\"))
-                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("%pattern%", "\\"))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .where(column("col4").isLikeText("%pattern%", "\\")) // 期望的带转义字符的LIKE条件
+                .or(column(Attribute.BEFORE_PREFIX + "col4").isLikeText("%pattern%", "\\")) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // Condition on partition key (should not be converted)
+    // Condition on partition key (should not be converted) // 测试分区键上的条件（不应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("pk").isEqualToInt(100))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("pk").isEqualToInt(100)) // 设置分区键的条件
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("pk").isEqualToInt(100))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("pk").isEqualToInt(100)) // 期望的分区键的条件（不转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // Condition on partition key and other columns (only other columns should be converted)
+    // Condition on partition key and other columns (only other columns should be converted) // 测试分区键和其他列上的条件（只有其他列应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("pk").isEqualToInt(50))
-                    .and(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("pk").isEqualToInt(50)) // 设置分区键的条件
+                    .and(column("col1").isEqualToInt(10)) // 设置其他列的条件，使用AND连接
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
                 .where(
                     condition(column("pk").isEqualToInt(50))
                         .and(column("col1").isEqualToInt(10))
-                        .build())
+                        .build()) // 期望的第一个条件组合（分区键不转换）
                 .or(
                     condition(column("pk").isEqualToInt(50))
                         .and(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第二个条件组合（其他列转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("pk").isEqualToInt(50))
-                    .or(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("pk").isEqualToInt(50)) // 设置分区键的条件
+                    .or(column("col1").isEqualToInt(10)) // 设置其他列的条件，使用OR连接
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("pk").isEqualToInt(50))
-                .or(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("pk").isEqualToInt(50)) // 期望的分区键的条件（不转换）
+                .or(column("col1").isEqualToInt(10)) // 期望的其他列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（其他列转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // Condition on clustering key (should not be converted)
+    // Condition on clustering key (should not be converted) // 测试聚类键上的条件（不应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("ck").isGreaterThanInt(150))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("ck").isGreaterThanInt(150)) // 设置聚类键的条件
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("ck").isGreaterThanInt(150))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("ck").isGreaterThanInt(150)) // 期望的聚类键的条件（不转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // Condition on clustering key and other columns (only other columns should be converted)
+    // Condition on clustering key and other columns (only other columns should be converted) // 测试聚类键和其他列上的条件（只有其他列应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("ck").isEqualToInt(150))
-                    .and(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("ck").isEqualToInt(150)) // 设置聚类键的条件
+                    .and(column("col1").isEqualToInt(10)) // 设置其他列的条件，使用AND连接
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
                 .where(
                     condition(column("ck").isEqualToInt(150))
                         .and(column("col1").isEqualToInt(10))
-                        .build())
+                        .build()) // 期望的第一个条件组合（聚类键不转换）
                 .or(
                     condition(column("ck").isEqualToInt(150))
                         .and(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第二个条件组合（其他列转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("ck").isEqualToInt(150))
-                    .or(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("ck").isEqualToInt(150)) // 设置聚类键的条件
+                    .or(column("col1").isEqualToInt(10)) // 设置其他列的条件，使用OR连接
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("ck").isEqualToInt(150))
-                .or(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("ck").isEqualToInt(150)) // 期望的聚类键的条件（不转换）
+                .or(column("col1").isEqualToInt(10)) // 期望的其他列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（其他列转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
 
-    // Condition on secondary index (should be converted)
+    // Condition on secondary index (should be converted) // 测试二级索引上的条件（应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 Scan.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .partitionKey(Key.ofInt("pk", 100))
-                    .where(column("col3").isEqualToInt(300))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .partitionKey(Key.ofInt("pk", 100)) // 设置分区键
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .build(), // 构建Scan操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的Scan操作进行比较
             Scan.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .partitionKey(Key.ofInt("pk", 100))
-                .where(column("col3").isEqualToInt(300))
-                .or(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .partitionKey(Key.ofInt("pk", 100)) // 期望的分区键
+                .where(column("col3").isEqualToInt(300)) // 期望的二级索引列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col3").isEqualToInt(300)) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的Scan操作
   }
 
   @Test
   public void
-      prepareScanForStorage_ScanAllWithConjunctionsOnSecondaryIndex_shouldNotConvertSecondaryIndexConditions() {
-    // Arrange
-    TableMetadata metadata =
-        ConsensusCommitUtils.buildTransactionTableMetadata(
+      prepareScanForStorage_ScanAllWithConjunctionsOnSecondaryIndex_shouldNotConvertSecondaryIndexConditions() { // 测试方法：验证当ScanAll操作包含二级索引上的条件时，prepareScanForStorage方法不应该转换二级索引上的条件
+    // Arrange // 准备测试数据
+    TableMetadata metadata = // 创建事务表元数据
+        ConsensusCommitUtils.buildTransactionTableMetadata( // 使用ConsensusCommitUtils工具类构建事务表元数据
             TableMetadata.newBuilder()
-                .addColumn("pk", DataType.INT)
-                .addColumn("ck", DataType.INT)
-                .addColumn("col1", DataType.INT)
-                .addColumn("col2", DataType.INT)
-                .addColumn("col3", DataType.INT)
-                .addColumn("col4", DataType.TEXT)
-                .addPartitionKey("pk")
-                .addClusteringKey("ck")
-                .addSecondaryIndex("col3")
-                .build());
+                .addColumn("pk", DataType.INT) // 添加分区键列
+                .addColumn("ck", DataType.INT) // 添加聚类键列
+                .addColumn("col1", DataType.INT) // 添加第一列
+                .addColumn("col2", DataType.INT) // 添加第二列
+                .addColumn("col3", DataType.INT) // 添加第三列
+                .addColumn("col4", DataType.TEXT) // 添加第四列
+                .addPartitionKey("pk") // 指定分区键
+                .addClusteringKey("ck") // 指定聚类键
+                .addSecondaryIndex("col3") // 添加二级索引
+                .build()); // 构建表元数据
 
-    // Act Assert
+    // Act Assert // 执行并断言，验证各种条件转换是否正确
 
-    // Condition on secondary index (should NOT be converted for ScanAll)
+    // Condition on secondary index (should NOT be converted for ScanAll) // 测试二级索引上的条件（对于ScanAll不应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 ScanAll.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("col3").isEqualToInt(300))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .build(), // 构建ScanAll操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的ScanAll操作进行比较
             ScanAll.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("col3").isEqualToInt(300))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("col3").isEqualToInt(300)) // 期望的二级索引列的条件（不转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的ScanAll操作
 
-    // Condition on non-indexed column (should be converted for ScanAll)
+    // Condition on non-indexed column (should be converted for ScanAll) // 测试非索引列上的条件（对于ScanAll应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 ScanAll.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("col1").isEqualToInt(10)) // 设置非索引列的条件
+                    .build(), // 构建ScanAll操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的ScanAll操作进行比较
             ScanAll.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("col1").isEqualToInt(10)) // 期望的非索引列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（前像列）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的ScanAll操作
 
-    // Mixed condition: secondary index and non-indexed column
+    // Mixed condition: secondary index and non-indexed column // 测试混合条件：二级索引和非索引列
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 ScanAll.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("col3").isEqualToInt(300))
-                    .and(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .and(column("col1").isEqualToInt(10)) // 设置非索引列的条件，使用AND连接
+                    .build(), // 构建ScanAll操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的ScanAll操作进行比较
             ScanAll.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
                 .where(
                     condition(column("col3").isEqualToInt(300))
                         .and(column("col1").isEqualToInt(10))
-                        .build())
+                        .build()) // 期望的第一个条件组合（二级索引不转换）
                 .or(
                     condition(column("col3").isEqualToInt(300))
                         .and(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                        .build())
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                        .build()) // 期望的第二个条件组合（非索引列转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的ScanAll操作
 
-    // Mixed condition with OR: secondary index OR non-indexed column
+    // Mixed condition with OR: secondary index OR non-indexed column // 测试混合条件：二级索引OR非索引列
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 ScanAll.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("col3").isEqualToInt(300))
-                    .or(column("col1").isEqualToInt(10))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("col3").isEqualToInt(300)) // 设置二级索引列的条件
+                    .or(column("col1").isEqualToInt(10)) // 设置非索引列的条件，使用OR连接
+                    .build(), // 构建ScanAll操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的ScanAll操作进行比较
             ScanAll.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("col3").isEqualToInt(300))
-                .or(column("col1").isEqualToInt(10))
-                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("col3").isEqualToInt(300)) // 期望的二级索引列的条件（不转换）
+                .or(column("col1").isEqualToInt(10)) // 期望的非索引列的条件
+                .or(column(Attribute.BEFORE_PREFIX + "col1").isEqualToInt(10)) // 期望的OR条件（非索引列转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的ScanAll操作
 
-    // Condition on partition key should not be converted
+    // Condition on partition key should not be converted // 测试分区键上的条件（不应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 ScanAll.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("pk").isEqualToInt(100))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("pk").isEqualToInt(100)) // 设置分区键的条件
+                    .build(), // 构建ScanAll操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的ScanAll操作进行比较
             ScanAll.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("pk").isEqualToInt(100))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("pk").isEqualToInt(100)) // 期望的分区键的条件（不转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的ScanAll操作
 
-    // Condition on clustering key should not be converted
+    // Condition on clustering key should not be converted // 测试聚类键上的条件（不应该被转换）
     assertThat(
-            ConsensusCommitUtils.prepareScanForStorage(
+            ConsensusCommitUtils.prepareScanForStorage( // 调用prepareScanForStorage方法
                 ScanAll.newBuilder()
-                    .namespace("ns")
-                    .table("tbl")
-                    .all()
-                    .where(column("ck").isGreaterThanInt(150))
-                    .build(),
-                metadata))
-        .isEqualTo(
+                    .namespace("ns") // 设置命名空间
+                    .table("tbl") // 设置表名
+                    .all() // 设置全表扫描
+                    .where(column("ck").isGreaterThanInt(150)) // 设置聚类键的条件
+                    .build(), // 构建ScanAll操作
+                metadata)) // 传入表元数据
+        .isEqualTo( // 与期望的ScanAll操作进行比较
             ScanAll.newBuilder()
-                .namespace("ns")
-                .table("tbl")
-                .all()
-                .where(column("ck").isGreaterThanInt(150))
-                .consistency(Consistency.LINEARIZABLE)
-                .build());
+                .namespace("ns") // 期望的命名空间
+                .table("tbl") // 期望的表名
+                .all() // 期望的全表扫描
+                .where(column("ck").isGreaterThanInt(150)) // 期望的聚类键的条件（不转换）
+                .consistency(Consistency.LINEARIZABLE) // 期望的一致性级别
+                .build()); // 构建期望的ScanAll操作
   }
 }

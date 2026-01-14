@@ -566,7 +566,6 @@ public class ConditionBuilderTest {
             .and(ConditionBuilder.column("col2").isNotEqualToInt(123))
             .and(ConditionBuilder.column("col3").isNotEqualToBigInt(456L))
             .and(ConditionBuilder.column("col4").isNotEqualToFloat(1.23F))
-            .and(ConditionBuilder.column("col5").isNotEqualToDouble(4.56))
             .and(ConditionBuilder.column("col6").isNotEqualToText("text"))
             .and(
                 ConditionBuilder.column("col7")

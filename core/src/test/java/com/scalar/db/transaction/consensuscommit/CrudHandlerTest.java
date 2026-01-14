@@ -61,22 +61,22 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-public class CrudHandlerTest {
-  private static final String ANY_NAMESPACE_NAME = "namespace";
-  private static final String ANY_TABLE_NAME = "table";
-  private static final String ANY_ID_1 = "id1";
-  private static final String ANY_ID_2 = "id2";
-  private static final String ANY_NAME_1 = "name1";
-  private static final String ANY_NAME_2 = "name2";
-  private static final String ANY_NAME_3 = "name3";
-  private static final String ANY_NAME_4 = "name4";
-  private static final String ANY_TEXT_1 = "text1";
-  private static final String ANY_TEXT_2 = "text2";
-  private static final String ANY_TEXT_3 = "text3";
-  private static final String ANY_TEXT_4 = "text4";
-  private static final String ANY_TEXT_5 = "text5";
-  private static final int ANY_INT_1 = 100;
-  private static final int ANY_INT_2 = 200;
+public class CrudHandlerTest { // CrudHandler测试类,测试CRUD处理器的各种功能和边界情况
+  private static final String ANY_NAMESPACE_NAME = "namespace"; // 测试用的命名空间常量
+  private static final String ANY_TABLE_NAME = "table"; // 测试用的表名常量
+  private static final String ANY_ID_1 = "id1"; // 测试用的第一个事务ID常量
+  private static final String ANY_ID_2 = "id2"; // 测试用的第二个事务ID常量
+  private static final String ANY_NAME_1 = "name1"; // 测试用的第一个列名常量
+  private static final String ANY_NAME_2 = "name2"; // 测试用的第二个列名常量
+  private static final String ANY_NAME_3 = "name3"; // 测试用的第三个列名常量
+  private static final String ANY_NAME_4 = "name4"; // 测试用的第四个列名常量
+  private static final String ANY_TEXT_1 = "text1"; // 测试用的第一个文本值常量
+  private static final String ANY_TEXT_2 = "text2"; // 测试用的第二个文本值常量
+  private static final String ANY_TEXT_3 = "text3"; // 测试用的第三个文本值常量
+  private static final String ANY_TEXT_4 = "text4"; // 测试用的第四个文本值常量
+  private static final String ANY_TEXT_5 = "text5"; // 测试用的第五个文本值常量
+  private static final int ANY_INT_1 = 100; // 测试用的第一个整数值常量
+  private static final int ANY_INT_2 = 200; // 测试用的第二个整数值常量
 
   private static final TableMetadata TABLE_METADATA =
       ConsensusCommitUtils.buildTransactionTableMetadata(
@@ -90,22 +90,22 @@ public class CrudHandlerTest {
               .addSecondaryIndex(ANY_NAME_3)
               .build());
 
-  private CrudHandler handler;
-  @Mock private DistributedStorage storage;
-  @Mock private RecoveryExecutor recoveryExecutor;
-  @Mock private TransactionTableMetadataManager tableMetadataManager;
-  @Mock private MutationConditionsValidator mutationConditionsValidator;
-  @Mock private ParallelExecutor parallelExecutor;
+  private CrudHandler handler; // 被测试的CRUD处理器对象
+  @Mock private DistributedStorage storage; // 模拟的分布式存储对象
+  @Mock private RecoveryExecutor recoveryExecutor; // 模拟的恢复执行器对象
+  @Mock private TransactionTableMetadataManager tableMetadataManager; // 模拟的事务表元数据管理器
+  @Mock private MutationConditionsValidator mutationConditionsValidator; // 模拟的变更条件验证器
+  @Mock private ParallelExecutor parallelExecutor; // 模拟的并行执行器
 
-  @Mock private Snapshot snapshot;
-  @Mock private Scanner scanner;
-  @Mock private Result result;
+  @Mock private Snapshot snapshot; // 模拟的事务快照
+  @Mock private Scanner scanner; // 模拟的扫描器
+  @Mock private Result result; // 模拟的查询结果
 
-  @BeforeEach
-  public void setUp() throws Exception {
-    MockitoAnnotations.openMocks(this).close();
+  @BeforeEach // 在每个测试方法执行前运行
+  public void setUp() throws Exception { // 测试设置方法,初始化测试环境和模拟对象
+    MockitoAnnotations.openMocks(this).close(); // 初始化所有使用@Mock注解的模拟对象
     handler =
-        new CrudHandler(
+        new CrudHandler( // 创建被测试的CRUD处理器实例
             storage,
             recoveryExecutor,
             tableMetadataManager,
@@ -114,50 +114,50 @@ public class CrudHandlerTest {
             parallelExecutor);
 
     // Arrange
-    when(tableMetadataManager.getTransactionTableMetadata(any()))
-        .thenReturn(new TransactionTableMetadata(TABLE_METADATA));
+    when(tableMetadataManager.getTransactionTableMetadata(any())) // 当调用获取事务表元数据方法时
+        .thenReturn(new TransactionTableMetadata(TABLE_METADATA)); // 返回预定义的事务表元数据对象
     when(tableMetadataManager.getTransactionTableMetadata(any(), any()))
-        .thenReturn(new TransactionTableMetadata(TABLE_METADATA));
+        .thenReturn(new TransactionTableMetadata(TABLE_METADATA)); // 返回预定义的事务表元数据对象
   }
 
-  private Get prepareGet() {
-    Key partitionKey = Key.ofText(ANY_NAME_1, ANY_TEXT_1);
-    Key clusteringKey = Key.ofText(ANY_NAME_2, ANY_TEXT_2);
-    return Get.newBuilder()
-        .namespace(ANY_NAMESPACE_NAME)
-        .table(ANY_TABLE_NAME)
-        .partitionKey(partitionKey)
-        .clusteringKey(clusteringKey)
-        .build();
+  private Get prepareGet() { // 私有辅助方法,准备一个Get操作对象用于测试
+    Key partitionKey = Key.ofText(ANY_NAME_1, ANY_TEXT_1); // 创建分区键,使用第一个列名和第一个文本值
+    Key clusteringKey = Key.ofText(ANY_NAME_2, ANY_TEXT_2); // 创建聚类键,使用第二个列名和第二个文本值
+    return Get.newBuilder() // 开始构建Get操作对象
+        .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+        .table(ANY_TABLE_NAME) // 设置表名
+        .partitionKey(partitionKey) // 设置分区键
+        .clusteringKey(clusteringKey) // 设置聚类键
+        .build(); // 完成构建
   }
 
-  private Get toGetForStorageFrom(Get get) {
-    return Get.newBuilder(get).clearProjections().consistency(Consistency.LINEARIZABLE).build();
+  private Get toGetForStorageFrom(Get get) { // 私有辅助方法,将Get操作转换为适合底层存储的Get操作
+    return Get.newBuilder(get).clearProjections().consistency(Consistency.LINEARIZABLE).build(); // 完成构建
   }
 
-  private Scan prepareScan() {
-    Key partitionKey = Key.ofText(ANY_NAME_1, ANY_TEXT_1);
-    return Scan.newBuilder()
-        .namespace(ANY_NAMESPACE_NAME)
-        .table(ANY_TABLE_NAME)
-        .partitionKey(partitionKey)
-        .build();
+  private Scan prepareScan() { // 私有辅助方法,准备一个Scan操作对象用于测试
+    Key partitionKey = Key.ofText(ANY_NAME_1, ANY_TEXT_1); // 创建分区键,使用第一个列名和第一个文本值
+    return Scan.newBuilder() // 开始构建Scan操作对象
+        .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+        .table(ANY_TABLE_NAME) // 设置表名
+        .partitionKey(partitionKey) // 设置分区键
+        .build(); // 完成构建
   }
 
-  private Scan prepareCrossPartitionScan() {
-    return Scan.newBuilder()
-        .namespace(ANY_NAMESPACE_NAME)
-        .table(ANY_TABLE_NAME)
-        .all()
-        .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
-        .build();
+  private Scan prepareCrossPartitionScan() { // 私有辅助方法,准备一个跨分区扫描操作对象
+    return Scan.newBuilder() // 开始构建Scan操作对象
+        .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+        .table(ANY_TABLE_NAME) // 设置表名
+        .all() // 设置为全表扫描
+        .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
+        .build(); // 完成构建
   }
 
-  private Scan toScanForStorageFrom(Scan scan) {
-    return Scan.newBuilder(scan).clearProjections().consistency(Consistency.LINEARIZABLE).build();
+  private Scan toScanForStorageFrom(Scan scan) { // 私有辅助方法,将Scan操作转换为适合底层存储的Scan操作
+    return Scan.newBuilder(scan).clearProjections().consistency(Consistency.LINEARIZABLE).build(); // 完成构建
   }
 
-  private TransactionResult prepareResult(TransactionState state) {
+  private TransactionResult prepareResult(TransactionState state) { // 私有辅助方法,准备一个事务结果对象
     return prepareResult(ANY_TEXT_1, ANY_TEXT_2, state);
   }
 
@@ -177,33 +177,33 @@ public class CrudHandlerTest {
                 Attribute.BEFORE_STATE,
                 IntColumn.of(Attribute.BEFORE_STATE, TransactionState.COMMITTED.get()))
             .put(Attribute.BEFORE_VERSION, IntColumn.of(Attribute.BEFORE_VERSION, 1))
-            .build();
+            .build(); // 完成构建
     return new TransactionResult(new ResultImpl(columns, TABLE_METADATA));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_GetExistsInSnapshot_ShouldReturnFromSnapshot() throws CrudException {
     // Arrange
     Get get = prepareGet();
-    Snapshot.Key key = new Snapshot.Key(get);
-    Optional<TransactionResult> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(true);
-    when(snapshot.getResult(key, get)).thenReturn(expected);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    Optional<TransactionResult> expected = Optional.of(prepareResult(TransactionState.COMMITTED)); // 准备预期的已提交事务结果
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(true); // 模拟快照中已包含此Get操作
+    when(snapshot.getResult(key, get)).thenReturn(expected); // 模拟快照返回预期的结果
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
-    Optional<Result> actual = handler.get(get, context);
+    Optional<Result> actual = handler.get(get, context); // 调用handler的get方法
 
     // Assert
-    assertThat(actual)
+    assertThat(actual) // 断言实际结果
         .isEqualTo(
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageCommitted_ShouldReturnFromStorageAndUpdateSnapshot()
           throws CrudException, ExecutionException {
@@ -212,12 +212,12 @@ public class CrudHandlerTest {
     Get getForStorage = toGetForStorageFrom(get);
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.getResult(key, get)).thenReturn(transactionResult);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     Optional<Result> result = handler.get(get, context);
@@ -228,12 +228,12 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot).putIntoReadSet(key, Optional.of((TransactionResult) expected.get()));
-    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get()));
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot).putIntoReadSet(key, Optional.of((TransactionResult) expected.get())); // 验证将结果放入快照的读集合
+    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get())); // 验证将结果放入快照的Get集合
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageCommitted_InReadOnlyMode_ShouldReturnFromStorageAndUpdateSnapshot()
           throws CrudException, ExecutionException {
@@ -242,12 +242,12 @@ public class CrudHandlerTest {
     Get getForStorage = toGetForStorageFrom(get);
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.getResult(key, get)).thenReturn(transactionResult);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, false); // 使用快照隔离级别,只读模式
 
     // Act
     Optional<Result> result = handler.get(get, context);
@@ -258,12 +258,12 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
-    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get()));
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
+    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get())); // 验证将结果放入快照的Get集合
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageCommitted_InOneOperationMode_ValidationNotRequired_ShouldReturnFromStorageAndUpdateSnapshot()
           throws CrudException, ExecutionException {
@@ -272,12 +272,12 @@ public class CrudHandlerTest {
     Get getForStorage = toGetForStorageFrom(get);
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.mergeResult(key, transactionResult, get.getConjunctions()))
         .thenReturn(transactionResult);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, true);
 
     // Act
@@ -289,12 +289,12 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
-    verify(snapshot, never()).putIntoGetSet(any(), any());
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
+    verify(snapshot, never()).putIntoGetSet(any(), any()); // 验证未将结果放入快照的Get集合(读已提交隔离级别)
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageCommitted_InOneOperationMode_ValidationRequired_ShouldReturnFromStorageAndUpdateSnapshot()
           throws CrudException, ExecutionException {
@@ -303,12 +303,12 @@ public class CrudHandlerTest {
     Get getForStorage = toGetForStorageFrom(get);
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.mergeResult(key, transactionResult, get.getConjunctions()))
         .thenReturn(transactionResult);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SERIALIZABLE, true, true);
 
     // Act
@@ -320,33 +320,33 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
-    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get()));
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
+    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get())); // 验证将结果放入快照的Get集合
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetWithConjunction_GetNotExistsInSnapshotAndRecordInStorageCommitted_InOneOperationMode_ValidationRequired_ShouldReturnFromStorageAndUpdateSnapshot()
           throws CrudException, ExecutionException {
     // Arrange
     ConditionalExpression condition = column(ANY_NAME_4).isEqualToInt(ANY_INT_1);
-    Get get = Get.newBuilder(prepareGet()).where(condition).build();
+    Get get = Get.newBuilder(prepareGet()).where(condition).build(); // 完成构建
     Get getForStorage =
         Get.newBuilder(toGetForStorageFrom(get))
             .clearConditions()
             .where(condition)
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .build(); // 完成构建
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.mergeResult(
             key, transactionResult, Collections.singleton(Selection.Conjunction.of(condition))))
         .thenReturn(transactionResult);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SERIALIZABLE, true, true);
 
     // Act
@@ -358,27 +358,27 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
-    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get()));
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
+    verify(snapshot).putIntoGetSet(get, Optional.of((TransactionResult) expected.get())); // 验证将结果放入快照的Get集合
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageCommitted_ReadCommittedIsolation_ShouldReturnFromStorageAndUpdateSnapshot()
           throws CrudException, ExecutionException {
     // Arrange
-    Get get = Get.newBuilder(prepareGet()).build();
+    Get get = Get.newBuilder(prepareGet()).build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(get);
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.mergeResult(key, transactionResult, get.getConjunctions()))
         .thenReturn(transactionResult);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false); // 使用读已提交隔离级别
 
     // Act
     Optional<Result> result = handler.get(get, context);
@@ -389,26 +389,26 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot).putIntoReadSet(key, Optional.of((TransactionResult) expected.get()));
-    verify(snapshot, never()).putIntoGetSet(any(), any());
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot).putIntoReadSet(key, Optional.of((TransactionResult) expected.get())); // 验证将结果放入快照的读集合
+    verify(snapshot, never()).putIntoGetSet(any(), any()); // 验证未将结果放入快照的Get集合(读已提交隔离级别)
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageCommitted_ReadCommittedIsolation_InReadOnlyMode_ShouldReturnFromStorageAndNotUpdateSnapshot()
           throws CrudException, ExecutionException {
     // Arrange
-    Get get = Get.newBuilder(prepareGet()).build();
+    Get get = Get.newBuilder(prepareGet()).build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(get);
     Optional<Result> expected = Optional.of(prepareResult(TransactionState.COMMITTED));
     Optional<TransactionResult> transactionResult = expected.map(e -> (TransactionResult) e);
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(expected);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(expected); // 模拟存储返回预期的结果
     when(snapshot.mergeResult(key, transactionResult, get.getConjunctions()))
         .thenReturn(transactionResult);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, true, false);
 
     // Act
@@ -420,237 +420,237 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    verify(storage).get(getForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
-    verify(snapshot, never()).putIntoGetSet(any(), any());
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
+    verify(snapshot, never()).putIntoGetSet(any(), any()); // 验证未将结果放入快照的Get集合(读已提交隔离级别)
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageNotCommitted_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover()
           throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
-    Snapshot.Key key = new Snapshot.Key(get);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
     Get getForStorage = toGetForStorageFrom(get);
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
 
-    TransactionResult expected = mock(TransactionResult.class);
-    when(expected.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1));
-    when(expected.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1);
+    TransactionResult expected = mock(TransactionResult.class); // 创建模拟的事务结果对象
+    when(expected.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1)); // 模拟返回包含的列名
+    when(expected.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1); // 模拟返回第一列的值
 
     when(snapshot.getResult(key, get)).thenReturn(Optional.of(expected));
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             get,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
-    Optional<Result> actual = handler.get(get, context);
+    Optional<Result> actual = handler.get(get, context); // 调用handler的get方法
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             get,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER);
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER); // 使用返回最新结果并恢复的恢复类型
     verify(snapshot).putIntoReadSet(key, Optional.of(recoveredResult));
     verify(snapshot).putIntoGetSet(get, Optional.of(recoveredResult));
 
-    assertThat(actual)
+    assertThat(actual) // 断言实际结果
         .isEqualTo(
             Optional.of(
                 new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false)));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageNotCommitted_ReadCommittedIsolation_ShouldCallRecoveryExecutorWithReturnCommittedResultAndRecover()
           throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
-    Snapshot.Key key = new Snapshot.Key(get);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
     Get getForStorage = toGetForStorageFrom(get);
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
 
-    TransactionResult expected = mock(TransactionResult.class);
-    when(expected.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1));
-    when(expected.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1);
+    TransactionResult expected = mock(TransactionResult.class); // 创建模拟的事务结果对象
+    when(expected.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1)); // 模拟返回包含的列名
+    when(expected.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1); // 模拟返回第一列的值
 
     TransactionResult transactionResult = new TransactionResult(result);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             get,
             transactionResult,
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_RECOVER)) // 使用返回已提交结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
     when(snapshot.mergeResult(key, Optional.of(recoveredResult), get.getConjunctions()))
         .thenReturn(Optional.of(expected));
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false); // 使用读已提交隔离级别
 
     // Act
-    Optional<Result> actual = handler.get(get, context);
+    Optional<Result> actual = handler.get(get, context); // 调用handler的get方法
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             get,
             transactionResult,
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_RECOVER);
+            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_RECOVER); // 使用返回已提交结果并恢复的恢复类型
     verify(snapshot).putIntoReadSet(key, Optional.of(recoveredResult));
-    verify(snapshot, never()).putIntoGetSet(any(), any());
+    verify(snapshot, never()).putIntoGetSet(any(), any()); // 验证未将结果放入快照的Get集合(读已提交隔离级别)
 
-    assertThat(actual)
+    assertThat(actual) // 断言实际结果
         .isEqualTo(
             Optional.of(
                 new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false)));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       get_GetNotExistsInSnapshotAndRecordInStorageNotCommitted_ReadCommittedIsolation_InReadOnlyMode_ShouldCallRecoveryExecutorWithReturnCommittedResultAndNotRecover()
           throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
-    Snapshot.Key key = new Snapshot.Key(get);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
     Get getForStorage = toGetForStorageFrom(get);
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
 
-    TransactionResult expected = mock(TransactionResult.class);
-    when(expected.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1));
-    when(expected.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1);
+    TransactionResult expected = mock(TransactionResult.class); // 创建模拟的事务结果对象
+    when(expected.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1)); // 模拟返回包含的列名
+    when(expected.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1); // 模拟返回第一列的值
 
     TransactionResult transactionResult = new TransactionResult(result);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             get,
             transactionResult,
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_NOT_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_NOT_RECOVER)) // 使用返回已提交结果但不恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
     when(snapshot.mergeResult(key, Optional.of(recoveredResult), get.getConjunctions()))
         .thenReturn(Optional.of(expected));
 
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, true, false);
 
     // Act
-    Optional<Result> actual = handler.get(get, context);
+    Optional<Result> actual = handler.get(get, context); // 调用handler的get方法
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             get,
             transactionResult,
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_NOT_RECOVER);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
-    verify(snapshot, never()).putIntoGetSet(any(), any());
+            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_NOT_RECOVER); // 使用返回已提交结果但不恢复的恢复类型
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
+    verify(snapshot, never()).putIntoGetSet(any(), any()); // 验证未将结果放入快照的Get集合(读已提交隔离级别)
 
-    assertThat(actual)
+    assertThat(actual) // 断言实际结果
         .isEqualTo(
             Optional.of(
                 new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false)));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_GetNotExistsInSnapshotAndRecordNotExistsInStorage_ShouldReturnEmpty()
       throws CrudException, ExecutionException {
     // Arrange
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(Optional.empty());
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    when(storage.get(getForStorage)).thenReturn(Optional.empty()); // 模拟存储返回空结果
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     Optional<Result> result = handler.get(get, context);
 
     // Assert
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(snapshot).putIntoReadSet(new Snapshot.Key(get), Optional.empty());
     verify(snapshot).putIntoGetSet(get, Optional.empty());
-    assertThat(result.isPresent()).isFalse();
+    assertThat(result.isPresent()).isFalse(); // 验证结果为空
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_GetNotExistsInSnapshotAndExceptionThrownInStorage_ShouldThrowCrudException()
       throws ExecutionException {
     // Arrange
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
-    ExecutionException toThrow = mock(ExecutionException.class);
-    when(storage.get(getForStorage)).thenThrow(toThrow);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
+    ExecutionException toThrow = mock(ExecutionException.class); // 创建执行异常对象
+    when(storage.get(getForStorage)).thenThrow(toThrow); // 模拟存储抛出执行异常
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
-    assertThatThrownBy(() -> handler.get(get, context))
-        .isInstanceOf(CrudException.class)
-        .hasCause(toThrow);
+    assertThatThrownBy(() -> handler.get(get, context)) // 断言调用get方法时抛出异常
+        .isInstanceOf(CrudException.class) // 验证抛出CrudException
+        .hasCause(toThrow); // 验证异常原因是执行异常
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_CalledTwice_SecondTimeShouldReturnTheSameFromSnapshot()
       throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
-    Get anotherGet = prepareGet();
+    Get anotherGet = prepareGet(); // 准备第二个Get操作对象
     Result result = prepareResult(TransactionState.COMMITTED);
     Optional<TransactionResult> expected = Optional.of(new TransactionResult(result));
-    Snapshot.Key key = new Snapshot.Key(get);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
     when(snapshot.containsKeyInGetSet(get)).thenReturn(false).thenReturn(true);
     when(snapshot.getResult(key, get)).thenReturn(expected).thenReturn(expected);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
-    Optional<Result> results1 = handler.get(get, context);
-    Optional<Result> results2 = handler.get(anotherGet, context);
+    Optional<Result> results1 = handler.get(get, context); // 第一次调用get方法
+    Optional<Result> results2 = handler.get(anotherGet, context); // 第二次调用get方法
 
     // Assert
     verify(snapshot).putIntoReadSet(key, expected);
@@ -659,61 +659,61 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    assertThat(results1).isEqualTo(results2);
-    verify(storage, never()).get(get);
-    verify(storage).get(getForStorage);
+    assertThat(results1).isEqualTo(results2); // 验证两次调用返回相同的结果
+    verify(storage, never()).get(get); // 验证未调用原始的get方法
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_CalledTwice_ReadCommittedIsolation_BothShouldReturnFromStorage()
       throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
-    Get anotherGet = prepareGet();
+    Get anotherGet = prepareGet(); // 准备第二个Get操作对象
     Result result = prepareResult(TransactionState.COMMITTED);
     Optional<TransactionResult> expected = Optional.of(new TransactionResult(result));
-    Snapshot.Key key = new Snapshot.Key(get);
-    when(snapshot.containsKeyInGetSet(get)).thenReturn(false);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
+    when(snapshot.containsKeyInGetSet(get)).thenReturn(false); // 模拟快照中不包含此Get操作
     when(snapshot.mergeResult(
             key, Optional.of(new TransactionResult(result)), get.getConjunctions()))
         .thenReturn(expected);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false); // 使用读已提交隔离级别
 
     // Act
-    Optional<Result> results1 = handler.get(get, context);
-    Optional<Result> results2 = handler.get(anotherGet, context);
+    Optional<Result> results1 = handler.get(get, context); // 第一次调用get方法
+    Optional<Result> results2 = handler.get(anotherGet, context); // 第二次调用get方法
 
     // Assert
-    verify(storage, times(2)).get(getForStorage);
-    verify(snapshot, times(2)).putIntoReadSet(key, expected);
+    verify(storage, times(2)).get(getForStorage); // 验证调用了两次存储的get方法
+    verify(snapshot, times(2)).putIntoReadSet(key, expected); // 验证两次都将结果放入快照的读集合
     assertThat(results1)
         .isEqualTo(
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    assertThat(results1).isEqualTo(results2);
+    assertThat(results1).isEqualTo(results2); // 验证两次调用返回相同的结果
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_CalledTwiceUnderRealSnapshot_SecondTimeShouldReturnTheSameFromSnapshot()
       throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
-    Get anotherGet = prepareGet();
+    Get anotherGet = prepareGet(); // 准备第二个Get操作对象
     Result result = prepareResult(TransactionState.COMMITTED);
     Optional<TransactionResult> expected = Optional.of(new TransactionResult(result));
     snapshot = new Snapshot(ANY_ID_1, Isolation.SNAPSHOT, tableMetadataManager, parallelExecutor);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
-    Optional<Result> results1 = handler.get(get, context);
-    Optional<Result> results2 = handler.get(anotherGet, context);
+    Optional<Result> results1 = handler.get(get, context); // 第一次调用get方法
+    Optional<Result> results2 = handler.get(anotherGet, context); // 第二次调用get方法
 
     // Assert
     assertThat(results1)
@@ -721,87 +721,87 @@ public class CrudHandlerTest {
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    assertThat(results1).isEqualTo(results2);
-    verify(storage, never()).get(get);
-    verify(storage).get(getForStorage);
+    assertThat(results1).isEqualTo(results2); // 验证两次调用返回相同的结果
+    verify(storage, never()).get(get); // 验证未调用原始的get方法
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_CalledTwiceUnderRealSnapshot_ReadCommittedIsolation_BothShouldReturnFromStorage()
       throws ExecutionException, CrudException {
     // Arrange
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
-    Get anotherGet = prepareGet();
+    Get anotherGet = prepareGet(); // 准备第二个Get操作对象
     Result result = prepareResult(TransactionState.COMMITTED);
     Optional<TransactionResult> expected = Optional.of(new TransactionResult(result));
     snapshot =
         new Snapshot(ANY_ID_1, Isolation.READ_COMMITTED, tableMetadataManager, parallelExecutor);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false); // 使用读已提交隔离级别
 
     // Act
-    Optional<Result> results1 = handler.get(get, context);
-    Optional<Result> results2 = handler.get(anotherGet, context);
+    Optional<Result> results1 = handler.get(get, context); // 第一次调用get方法
+    Optional<Result> results2 = handler.get(anotherGet, context); // 第二次调用get方法
 
     // Assert
-    verify(storage, times(2)).get(getForStorage);
+    verify(storage, times(2)).get(getForStorage); // 验证调用了两次存储的get方法
     assertThat(results1)
         .isEqualTo(
             Optional.of(
                 new FilteredResult(
                     expected.get(), Collections.emptyList(), TABLE_METADATA, false)));
-    assertThat(results1).isEqualTo(results2);
+    assertThat(results1).isEqualTo(results2); // 验证两次调用返回相同的结果
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_ForNonExistingTable_ShouldThrowIllegalArgumentException()
       throws ExecutionException {
     // Arrange
-    Key partitionKey = Key.ofText(ANY_NAME_1, ANY_TEXT_1);
-    Key clusteringKey = Key.ofText(ANY_NAME_2, ANY_TEXT_2);
+    Key partitionKey = Key.ofText(ANY_NAME_1, ANY_TEXT_1); // 创建分区键,使用第一个列名和第一个文本值
+    Key clusteringKey = Key.ofText(ANY_NAME_2, ANY_TEXT_2); // 创建聚类键,使用第二个列名和第二个文本值
     Get get =
-        Get.newBuilder()
-            .namespace(ANY_NAMESPACE_NAME)
-            .table(ANY_TABLE_NAME)
-            .partitionKey(partitionKey)
-            .clusteringKey(clusteringKey)
-            .build();
+        Get.newBuilder() // 开始构建Get操作对象
+            .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+            .table(ANY_TABLE_NAME) // 设置表名
+            .partitionKey(partitionKey) // 设置分区键
+            .clusteringKey(clusteringKey) // 设置聚类键
+            .build(); // 完成构建
 
     when(tableMetadataManager.getTransactionTableMetadata(get)).thenReturn(null);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
-    assertThatThrownBy(() -> handler.get(get, context))
+    assertThatThrownBy(() -> handler.get(get, context)) // 断言调用get方法时抛出异常
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void get_DifferentGetButSameRecordReturned_ShouldNotOverwriteReadSet()
       throws ExecutionException, CrudException {
     // Arrange
     Get get1 = prepareGet();
-    Get get2 = Get.newBuilder(get1).where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)).build();
+    Get get2 = Get.newBuilder(get1).where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)).build(); // 完成构建
     Get getForStorage1 = toGetForStorageFrom(get1);
     Get getForStorage2 =
         Get.newBuilder(get2)
             .clearProjections()
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
             .consistency(Consistency.LINEARIZABLE)
-            .build();
+            .build(); // 完成构建
     Result result = prepareResult(TransactionState.COMMITTED);
     Optional<TransactionResult> expected = Optional.of(new TransactionResult(result));
     Snapshot.Key key = new Snapshot.Key(getForStorage1);
     when(snapshot.getResult(any(), any())).thenReturn(expected).thenReturn(expected);
     when(snapshot.containsKeyInReadSet(key)).thenReturn(false).thenReturn(true);
     when(storage.get(any())).thenReturn(Optional.of(result));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     Optional<Result> results1 = handler.get(get1, context);
@@ -819,8 +819,8 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoReadSet(key, expected);
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_ResultGivenFromStorage_ShouldUpdateSnapshotAndReturn(ScanType scanType)
       throws ExecutionException, CrudException, IOException {
     // Arrange
@@ -835,8 +835,8 @@ public class CrudHandlerTest {
       when(scanner.one()).thenReturn(Optional.of(result)).thenReturn(Optional.empty());
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -852,8 +852,8 @@ public class CrudHandlerTest {
         .isEqualTo(new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_ResultGivenFromStorage_InReadOnlyMode_ShouldUpdateSnapshotAndReturn(
       ScanType scanType) throws ExecutionException, CrudException {
     // Arrange
@@ -868,15 +868,15 @@ public class CrudHandlerTest {
       when(scanner.one()).thenReturn(Optional.of(result)).thenReturn(Optional.empty());
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, false); // 使用快照隔离级别,只读模式
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot).putIntoScanSet(scan, Maps.newLinkedHashMap(ImmutableMap.of(key, expected)));
     verify(snapshot, never()).verifyNoOverlap(any(), any());
     assertThat(results.size()).isEqualTo(1);
@@ -884,8 +884,8 @@ public class CrudHandlerTest {
         .isEqualTo(new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_ResultGivenFromStorage_InOneOperationMode_ValidationNotRequired_ShouldUpdateSnapshotAndReturn(
           ScanType scanType) throws ExecutionException, CrudException {
@@ -900,7 +900,7 @@ public class CrudHandlerTest {
       when(scanner.one()).thenReturn(Optional.of(result)).thenReturn(Optional.empty());
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, true);
 
     // Act
@@ -908,7 +908,7 @@ public class CrudHandlerTest {
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot, never()).putIntoScanSet(any(), any());
     verify(snapshot, never()).verifyNoOverlap(any(), any());
     assertThat(results.size()).isEqualTo(1);
@@ -916,8 +916,8 @@ public class CrudHandlerTest {
         .isEqualTo(new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_ResultGivenFromStorage_InOneOperationMode_ValidationRequired_ShouldUpdateSnapshotAndReturn(
           ScanType scanType) throws ExecutionException, CrudException {
@@ -933,7 +933,7 @@ public class CrudHandlerTest {
       when(scanner.one()).thenReturn(Optional.of(result)).thenReturn(Optional.empty());
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SERIALIZABLE, true, true);
 
     // Act
@@ -941,7 +941,7 @@ public class CrudHandlerTest {
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot).putIntoScanSet(scan, Maps.newLinkedHashMap(ImmutableMap.of(key, expected)));
     verify(snapshot, never()).verifyNoOverlap(any(), any());
     assertThat(results.size()).isEqualTo(1);
@@ -949,8 +949,8 @@ public class CrudHandlerTest {
         .isEqualTo(new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_PreparedResultGivenFromStorage_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover(
           ScanType scanType) throws ExecutionException, IOException, CrudException {
@@ -958,7 +958,7 @@ public class CrudHandlerTest {
     Scan scan = prepareScan();
     Scan scanForStorage = toScanForStorageFrom(scan);
 
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     if (scanType == ScanType.SCAN) {
       when(scanner.iterator()).thenReturn(Collections.singletonList(result).iterator());
     } else {
@@ -968,24 +968,24 @@ public class CrudHandlerTest {
 
     Snapshot.Key key = new Snapshot.Key(scan, result, TABLE_METADATA);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1));
     when(recoveredResult.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1);
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             scan,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1003,8 +1003,8 @@ public class CrudHandlerTest {
             new FilteredResult(recoveredResult, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_PreparedResultGivenFromStorage_ReadCommittedIsolation_ShouldCallRecoveryExecutorWithReturnCommittedResultAndRecover(
           ScanType scanType) throws ExecutionException, IOException, CrudException {
@@ -1012,7 +1012,7 @@ public class CrudHandlerTest {
     Scan scan = prepareScan();
     Scan scanForStorage = toScanForStorageFrom(scan);
 
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     if (scanType == ScanType.SCAN) {
       when(scanner.iterator()).thenReturn(Collections.singletonList(result).iterator());
     } else {
@@ -1022,24 +1022,24 @@ public class CrudHandlerTest {
 
     Snapshot.Key key = new Snapshot.Key(scan, result, TABLE_METADATA);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1));
     when(recoveredResult.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1);
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             scan,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_RECOVER)) // 使用返回已提交结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, false, false); // 使用读已提交隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1056,8 +1056,8 @@ public class CrudHandlerTest {
             new FilteredResult(recoveredResult, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_PreparedResultGivenFromStorage_ReadCommittedIsolation_InReadOnlyMode_ShouldCallRecoveryExecutorWithReturnCommittedResultAndNotRecover(
           ScanType scanType) throws ExecutionException, IOException, CrudException {
@@ -1065,7 +1065,7 @@ public class CrudHandlerTest {
     Scan scan = prepareScan();
     Scan scanForStorage = toScanForStorageFrom(scan);
 
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     if (scanType == ScanType.SCAN) {
       when(scanner.iterator()).thenReturn(Collections.singletonList(result).iterator());
     } else {
@@ -1075,23 +1075,23 @@ public class CrudHandlerTest {
 
     Snapshot.Key key = new Snapshot.Key(scan, result, TABLE_METADATA);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_1));
     when(recoveredResult.getAsObject(ANY_NAME_1)).thenReturn(ANY_TEXT_1);
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             scan,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_NOT_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_COMMITTED_RESULT_AND_NOT_RECOVER)) // 使用返回已提交结果但不恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.READ_COMMITTED, true, false);
 
     // Act
@@ -1100,7 +1100,7 @@ public class CrudHandlerTest {
     // Assert
     verify(storage).scan(scanForStorage);
     verify(scanner).close();
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot, never()).putIntoScanSet(any(), any());
     verify(snapshot, never()).verifyNoOverlap(any(), any());
 
@@ -1109,8 +1109,8 @@ public class CrudHandlerTest {
             new FilteredResult(recoveredResult, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_CalledTwice_SecondTimeShouldReturnTheSameFromSnapshot(ScanType scanType)
       throws ExecutionException, CrudException, IOException {
     // Arrange
@@ -1129,8 +1129,8 @@ public class CrudHandlerTest {
     when(snapshot.getResults(scan))
         .thenReturn(Optional.empty())
         .thenReturn(Optional.of(Maps.newLinkedHashMap(ImmutableMap.of(key, expected))));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results1 = scanOrGetScanner(scan, scanType, context);
@@ -1143,13 +1143,13 @@ public class CrudHandlerTest {
     assertThat(results1.size()).isEqualTo(1);
     assertThat(results1.get(0))
         .isEqualTo(new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false));
-    assertThat(results1).isEqualTo(results2);
+    assertThat(results1).isEqualTo(results2); // 验证两次调用返回相同的结果
     verify(storage, never()).scan(scan);
     verify(storage).scan(scanForStorage);
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scan_CalledTwiceUnderRealSnapshot_SecondTimeShouldReturnTheSameFromSnapshot(
       ScanType scanType) throws ExecutionException, CrudException, IOException {
     // Arrange
@@ -1165,8 +1165,8 @@ public class CrudHandlerTest {
       when(scanner.one()).thenReturn(Optional.of(result)).thenReturn(Optional.empty());
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results1 = scanOrGetScanner(scan, scanType, context);
@@ -1176,15 +1176,15 @@ public class CrudHandlerTest {
     assertThat(results1.size()).isEqualTo(1);
     assertThat(results1.get(0))
         .isEqualTo(new FilteredResult(expected, Collections.emptyList(), TABLE_METADATA, false));
-    assertThat(results1).isEqualTo(results2);
+    assertThat(results1).isEqualTo(results2); // 验证两次调用返回相同的结果
 
     verify(scanner).close();
     verify(storage, never()).scan(scan);
     verify(storage).scan(scanForStorage);
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_GetCalledAfterScan_ShouldReturnFromStorage(ScanType scanType)
       throws ExecutionException, CrudException, IOException {
     // Arrange
@@ -1198,14 +1198,14 @@ public class CrudHandlerTest {
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
     Get get = prepareGet();
-    Snapshot.Key key = new Snapshot.Key(get);
+    Snapshot.Key key = new Snapshot.Key(get); // 创建快照键对象,用于标识Get操作
     Get getForStorage = toGetForStorageFrom(get);
     Optional<TransactionResult> transactionResult = Optional.of(new TransactionResult(result));
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
     when(snapshot.getResult(key, get)).thenReturn(transactionResult);
     when(snapshot.getResult(key)).thenReturn(transactionResult);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1213,7 +1213,7 @@ public class CrudHandlerTest {
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(scanner).close();
 
     assertThat(results.size()).isEqualTo(1);
@@ -1221,8 +1221,8 @@ public class CrudHandlerTest {
     assertThat(results.get(0)).isEqualTo(result.get());
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_GetCalledAfterScanUnderRealSnapshot_ShouldReturnFromStorage(
       ScanType scanType) throws ExecutionException, CrudException, IOException {
     // Arrange
@@ -1240,8 +1240,8 @@ public class CrudHandlerTest {
     Get get = prepareGet();
     Get getForStorage = toGetForStorageFrom(get);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1249,7 +1249,7 @@ public class CrudHandlerTest {
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(scanner).close();
 
     assertThat(results.size()).isEqualTo(1);
@@ -1257,8 +1257,8 @@ public class CrudHandlerTest {
     assertThat(results.get(0)).isEqualTo(result.get());
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_CalledAfterDeleteUnderRealSnapshot_ShouldThrowIllegalArgumentException(
       ScanType scanType) throws ExecutionException, CrudException, IOException {
     // Arrange
@@ -1278,7 +1278,7 @@ public class CrudHandlerTest {
                 Attribute.BEFORE_STATE,
                 IntColumn.of(Attribute.BEFORE_STATE, TransactionState.COMMITTED.get()))
             .put(Attribute.BEFORE_VERSION, IntColumn.of(Attribute.BEFORE_VERSION, 1))
-            .build();
+            .build(); // 完成构建
     Result result2 = new ResultImpl(columns, TABLE_METADATA);
 
     ConcurrentMap<Snapshot.Key, Optional<TransactionResult>> readSet = new ConcurrentHashMap<>();
@@ -1307,14 +1307,14 @@ public class CrudHandlerTest {
 
     Delete delete =
         Delete.newBuilder()
-            .namespace(ANY_NAMESPACE_NAME)
-            .table(ANY_TABLE_NAME)
+            .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+            .table(ANY_TABLE_NAME) // 设置表名
             .partitionKey(Key.ofText(ANY_NAME_1, ANY_TEXT_1))
             .clusteringKey(Key.ofText(ANY_NAME_2, ANY_TEXT_3))
-            .build();
+            .build(); // 完成构建
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
     handler.delete(delete, context);
@@ -1329,8 +1329,8 @@ public class CrudHandlerTest {
     verify(scanner).close();
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_CrossPartitionScanAndResultFromStorageGiven_ShouldUpdateSnapshotAndVerifyNoOverlapThenReturn(
           ScanType scanType) throws ExecutionException, CrudException, IOException {
@@ -1339,9 +1339,9 @@ public class CrudHandlerTest {
     Scan scanForStorage =
         Scan.newBuilder(toScanForStorageFrom(scan))
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .build(); // 完成构建
     result = prepareResult(TransactionState.COMMITTED);
     Snapshot.Key key = new Snapshot.Key(scan, result, TABLE_METADATA);
     if (scanType == ScanType.SCAN) {
@@ -1351,8 +1351,8 @@ public class CrudHandlerTest {
     }
     when(storage.scan(any(ScanAll.class))).thenReturn(scanner);
     TransactionResult transactionResult = new TransactionResult(result);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1370,8 +1370,8 @@ public class CrudHandlerTest {
             new FilteredResult(transactionResult, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_CrossPartitionScanAndPreparedResultFromStorageGiven_RecoveredRecordMatchesConjunction_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover(
           ScanType scanType) throws ExecutionException, IOException, CrudException {
@@ -1380,11 +1380,11 @@ public class CrudHandlerTest {
     Scan scanForStorage =
         Scan.newBuilder(toScanForStorageFrom(scan))
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .build(); // 完成构建
 
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     Snapshot.Key key = new Snapshot.Key(scan, result, TABLE_METADATA);
     if (scanType == ScanType.SCAN) {
       when(scanner.iterator()).thenReturn(Collections.singletonList(result).iterator());
@@ -1393,7 +1393,7 @@ public class CrudHandlerTest {
     }
     when(storage.scan(any(ScanAll.class))).thenReturn(scanner);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_4));
     when(recoveredResult.getAsObject(ANY_NAME_4)).thenReturn(ANY_INT_1);
@@ -1403,18 +1403,18 @@ public class CrudHandlerTest {
     when(snapshot.getResult(key)).thenReturn(Optional.of(new TransactionResult(result)));
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             scan,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1432,8 +1432,8 @@ public class CrudHandlerTest {
             new FilteredResult(recoveredResult, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_CrossPartitionScanAndPreparedResultFromStorageGiven_RecoveredRecordDoesNotMatchConjunction_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover(
           ScanType scanType) throws ExecutionException, IOException, CrudException {
@@ -1442,11 +1442,11 @@ public class CrudHandlerTest {
     Scan scanForStorage =
         Scan.newBuilder(toScanForStorageFrom(scan))
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .build(); // 完成构建
 
-    result = prepareResult(TransactionState.PREPARED);
+    result = prepareResult(TransactionState.PREPARED); // 准备已准备状态的结果
     Snapshot.Key key = new Snapshot.Key(scan, result, TABLE_METADATA);
     if (scanType == ScanType.SCAN) {
       when(scanner.iterator()).thenReturn(Collections.singletonList(result).iterator());
@@ -1455,7 +1455,7 @@ public class CrudHandlerTest {
     }
     when(storage.scan(any(ScanAll.class))).thenReturn(scanner);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_4));
     when(recoveredResult.getAsObject(ANY_NAME_4)).thenReturn(ANY_INT_2);
@@ -1465,18 +1465,18 @@ public class CrudHandlerTest {
     when(snapshot.getResult(key)).thenReturn(Optional.of(new TransactionResult(result)));
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             scan,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scan, scanType, context);
@@ -1484,20 +1484,20 @@ public class CrudHandlerTest {
     // Assert
     verify(storage).scan(scanForStorage);
     verify(scanner).close();
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot).putIntoScanSet(scan, Maps.newLinkedHashMap());
     verify(snapshot).verifyNoOverlap(scan, ImmutableMap.of());
 
     assertThat(results).isEmpty();
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_WithLimit_ShouldReturnLimitedResults(ScanType scanType)
       throws CrudException, ExecutionException, IOException {
     // Arrange
-    Scan scanWithLimit = Scan.newBuilder(prepareScan()).limit(2).build();
-    Scan scanForStorage = Scan.newBuilder(toScanForStorageFrom(scanWithLimit)).limit(0).build();
+    Scan scanWithLimit = Scan.newBuilder(prepareScan()).limit(2).build(); // 完成构建
+    Scan scanForStorage = Scan.newBuilder(toScanForStorageFrom(scanWithLimit)).limit(0).build(); // 完成构建
 
     Result result1 = prepareResult(ANY_TEXT_1, ANY_TEXT_2, TransactionState.COMMITTED);
     Result result2 = prepareResult(ANY_TEXT_1, ANY_TEXT_3, TransactionState.COMMITTED);
@@ -1519,8 +1519,8 @@ public class CrudHandlerTest {
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scanWithLimit, scanType, context);
@@ -1549,14 +1549,14 @@ public class CrudHandlerTest {
     assertThat(capturedResults).containsKeys(key1, key2);
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void scanOrGetScanner_WithLimitExceedingAvailableResults_ShouldReturnAllAvailableResults(
       ScanType scanType) throws CrudException, ExecutionException, IOException {
     // Arrange
     Scan scanWithLimit =
-        Scan.newBuilder(prepareScan()).limit(5).build(); // Limit higher than available results
-    Scan scanForStorage = Scan.newBuilder(toScanForStorageFrom(scanWithLimit)).limit(0).build();
+        Scan.newBuilder(prepareScan()).limit(5).build(); // Limit higher than available results // 完成构建
+    Scan scanForStorage = Scan.newBuilder(toScanForStorageFrom(scanWithLimit)).limit(0).build(); // 完成构建
 
     Result result = prepareResult(TransactionState.COMMITTED);
     Snapshot.Key key1 = new Snapshot.Key(scanWithLimit, result, TABLE_METADATA);
@@ -1570,8 +1570,8 @@ public class CrudHandlerTest {
     }
     when(storage.scan(scanForStorage)).thenReturn(scanner);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scanWithLimit, scanType, context);
@@ -1583,14 +1583,14 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoReadSet(key1, Optional.of(transactionResult1));
   }
 
-  @ParameterizedTest
-  @EnumSource(ScanType.class)
+  @ParameterizedTest // 标记此方法为参数化测试方法
+  @EnumSource(ScanType.class) // 提供ScanType枚举作为测试参数
   void
       scanOrGetScanner_WithLimit_UncommittedResult_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover(
           ScanType scanType) throws ExecutionException, IOException, CrudException {
     // Arrange
-    Scan scanWithLimit = Scan.newBuilder(prepareScan()).limit(2).build();
-    Scan scanForStorage = Scan.newBuilder(toScanForStorageFrom(scanWithLimit)).limit(0).build();
+    Scan scanWithLimit = Scan.newBuilder(prepareScan()).limit(2).build(); // 完成构建
+    Scan scanForStorage = Scan.newBuilder(toScanForStorageFrom(scanWithLimit)).limit(0).build(); // 完成构建
 
     Result uncommittedResult1 = prepareResult(ANY_TEXT_1, ANY_TEXT_2, TransactionState.DELETED);
     Result uncommittedResult2 = prepareResult(ANY_TEXT_1, ANY_TEXT_3, TransactionState.PREPARED);
@@ -1627,34 +1627,34 @@ public class CrudHandlerTest {
         .thenReturn(ImmutableMap.of(ANY_NAME_3, TextColumn.of(ANY_NAME_3, ANY_TEXT_4)));
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key1,
             scanWithLimit,
             new TransactionResult(uncommittedResult1),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
         .thenReturn(new RecoveryExecutor.Result(key1, Optional.empty(), recoveryFuture));
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key2,
             scanWithLimit,
             new TransactionResult(uncommittedResult2),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
         .thenReturn(
             new RecoveryExecutor.Result(key2, Optional.of(recoveredResult1), recoveryFuture));
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key3,
             scanWithLimit,
             new TransactionResult(uncommittedResult3),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
         .thenReturn(
             new RecoveryExecutor.Result(key3, Optional.of(recoveredResult2), recoveryFuture));
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     List<Result> results = scanOrGetScanner(scanWithLimit, scanType, context);
@@ -1678,7 +1678,7 @@ public class CrudHandlerTest {
             new FilteredResult(recoveredResult2, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       scan_RuntimeExceptionCausedByExecutionExceptionThrownByIteratorHasNext_ShouldThrowCrudException()
           throws ExecutionException, IOException {
@@ -1693,18 +1693,18 @@ public class CrudHandlerTest {
     when(iterator.hasNext()).thenThrow(runtimeException);
     when(scanner.iterator()).thenReturn(iterator);
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
     assertThatThrownBy(() -> handler.scan(scan, context))
-        .isInstanceOf(CrudException.class)
+        .isInstanceOf(CrudException.class) // 验证抛出CrudException
         .hasCause(executionException);
 
     verify(scanner).close();
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void scan_RuntimeExceptionThrownByIteratorHasNext_ShouldThrowCrudException()
       throws ExecutionException, IOException {
     // Arrange
@@ -1716,18 +1716,18 @@ public class CrudHandlerTest {
     when(iterator.hasNext()).thenThrow(runtimeException);
     when(scanner.iterator()).thenReturn(iterator);
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
     assertThatThrownBy(() -> handler.scan(scan, context))
-        .isInstanceOf(CrudException.class)
+        .isInstanceOf(CrudException.class) // 验证抛出CrudException
         .hasCause(runtimeException);
 
     verify(scanner).close();
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void getScanner_ExecutionExceptionThrownByScannerOne_ShouldThrowCrudException()
       throws ExecutionException, IOException, CrudException {
     // Arrange
@@ -1736,19 +1736,19 @@ public class CrudHandlerTest {
     ExecutionException executionException = mock(ExecutionException.class);
     when(scanner.one()).thenThrow(executionException);
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
     TransactionCrudOperable.Scanner actualScanner = handler.getScanner(scan, context);
     assertThatThrownBy(actualScanner::one)
-        .isInstanceOf(CrudException.class)
+        .isInstanceOf(CrudException.class) // 验证抛出CrudException
         .hasCause(executionException);
 
     verify(scanner).close();
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       getScanner_ScannerNotFullyScanned_ValidationRequired_ShouldPutReadSetAndScannerSetInSnapshotAndVerifyScan()
           throws ExecutionException, CrudException, IOException {
@@ -1764,7 +1764,7 @@ public class CrudHandlerTest {
         .thenReturn(Optional.of(result2))
         .thenReturn(Optional.empty());
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SERIALIZABLE, false, false);
 
     // Act
@@ -1784,7 +1784,7 @@ public class CrudHandlerTest {
         .hasValue(new FilteredResult(txResult1, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       getScanner_ScannerNotFullyScanned_InOneOperationMode_ValidationNotRequired_ShouldUpdateSnapshotProperly()
           throws ExecutionException, CrudException {
@@ -1799,7 +1799,7 @@ public class CrudHandlerTest {
         .thenReturn(Optional.of(result2))
         .thenReturn(Optional.empty());
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, true, true);
 
     // Act
@@ -1809,7 +1809,7 @@ public class CrudHandlerTest {
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot, never()).putIntoScannerSet(any(), any());
     verify(snapshot, never()).verifyNoOverlap(any(), any());
 
@@ -1817,7 +1817,7 @@ public class CrudHandlerTest {
         .hasValue(new FilteredResult(txResult1, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       getScanner_ScannerNotFullyScanned_InOneOperationMode_ValidationRequired_ShouldUpdateSnapshotProperly()
           throws ExecutionException, CrudException {
@@ -1833,7 +1833,7 @@ public class CrudHandlerTest {
         .thenReturn(Optional.of(result2))
         .thenReturn(Optional.empty());
     when(storage.scan(scanForStorage)).thenReturn(scanner);
-    TransactionContext context =
+    TransactionContext context = // 创建事务上下文对象
         new TransactionContext(ANY_ID_1, snapshot, Isolation.SERIALIZABLE, true, true);
 
     // Act
@@ -1843,7 +1843,7 @@ public class CrudHandlerTest {
 
     // Assert
     verify(storage).scan(scanForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot)
         .putIntoScannerSet(scan, Maps.newLinkedHashMap(ImmutableMap.of(key1, txResult1)));
     verify(snapshot, never()).verifyNoOverlap(any(), any());
@@ -1852,14 +1852,14 @@ public class CrudHandlerTest {
         .hasValue(new FilteredResult(txResult1, Collections.emptyList(), TABLE_METADATA, false));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void put_PutWithoutConditionGiven_ShouldCallAppropriateMethods() throws CrudException {
     // Arrange
     Put put =
-        Put.newBuilder().namespace("ns").table("tbl").partitionKey(Key.ofText("c1", "foo")).build();
+        Put.newBuilder().namespace("ns").table("tbl").partitionKey(Key.ofText("c1", "foo")).build(); // 完成构建
     CrudHandler spied = spy(handler);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     spied.put(put, context);
@@ -1872,7 +1872,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoWriteSet(new Snapshot.Key(put), put);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       put_PutWithConditionAndImplicitPreReadEnabledGiven_WithResultInReadSet_ShouldCallAppropriateMethods()
           throws CrudException {
@@ -1884,7 +1884,7 @@ public class CrudHandlerTest {
             .partitionKey(Key.ofText("c1", "foo"))
             .condition(putIfExists())
             .enableImplicitPreRead()
-            .build();
+            .build(); // 完成构建
     Snapshot.Key key = new Snapshot.Key(put);
     when(snapshot.containsKeyInReadSet(key)).thenReturn(true);
     TransactionResult result = mock(TransactionResult.class);
@@ -1893,8 +1893,8 @@ public class CrudHandlerTest {
 
     CrudHandler spied = spy(handler);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     spied.put(put, context);
@@ -1906,7 +1906,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoWriteSet(key, put);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       put_PutWithConditionAndImplicitPreReadEnabledGiven_WithoutResultInReadSet_ShouldCallAppropriateMethods()
           throws CrudException {
@@ -1918,7 +1918,7 @@ public class CrudHandlerTest {
             .partitionKey(Key.ofText("c1", "foo"))
             .condition(putIfExists())
             .enableImplicitPreRead()
-            .build();
+            .build(); // 完成构建
     Snapshot.Key key = new Snapshot.Key(put);
     when(snapshot.containsKeyInReadSet(key)).thenReturn(false);
     TransactionResult result = mock(TransactionResult.class);
@@ -1927,7 +1927,7 @@ public class CrudHandlerTest {
 
     Get getForKey =
         toGetForStorageFrom(
-            Get.newBuilder()
+            Get.newBuilder() // 开始构建Get操作对象
                 .namespace(key.getNamespace())
                 .table(key.getTable())
                 .partitionKey(key.getPartitionKey())
@@ -1935,8 +1935,8 @@ public class CrudHandlerTest {
 
     CrudHandler spied = spy(handler);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     doReturn(Optional.empty()).when(spied).getFromStorage(getForKey, TABLE_METADATA, ANY_ID_1);
 
@@ -1950,7 +1950,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoWriteSet(key, put);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       put_PutWithConditionAndImplicitPreReadDisabledGiven_WithResultInReadSet_ShouldCallAppropriateMethods()
           throws CrudException {
@@ -1961,7 +1961,7 @@ public class CrudHandlerTest {
             .table("tbl")
             .partitionKey(Key.ofText("c1", "foo"))
             .condition(putIfExists())
-            .build();
+            .build(); // 完成构建
     Snapshot.Key key = new Snapshot.Key(put);
     when(snapshot.containsKeyInReadSet(key)).thenReturn(true);
     TransactionResult result = mock(TransactionResult.class);
@@ -1970,8 +1970,8 @@ public class CrudHandlerTest {
 
     CrudHandler spied = spy(handler);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     spied.put(put, context);
@@ -1983,7 +1983,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoWriteSet(key, put);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       put_PutWithConditionAndImplicitPreReadDisabledGiven_WithoutResultInReadSet_ShouldThrowIllegalArgumentException() {
     // Arrange
@@ -1993,16 +1993,16 @@ public class CrudHandlerTest {
             .table("tbl")
             .partitionKey(Key.ofText("c1", "foo"))
             .condition(putIfExists())
-            .build();
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+            .build(); // 完成构建
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act Assert
     assertThatThrownBy(() -> handler.put(put, context))
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void delete_DeleteWithoutConditionGiven_ShouldCallAppropriateMethods()
       throws CrudException {
     // Arrange
@@ -2011,12 +2011,12 @@ public class CrudHandlerTest {
             .namespace("ns")
             .table("tbl")
             .partitionKey(Key.ofText("c1", "foo"))
-            .build();
+            .build(); // 完成构建
 
     CrudHandler spied = spy(handler);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     spied.delete(delete, context);
@@ -2029,7 +2029,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoDeleteSet(new Snapshot.Key(delete), delete);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void delete_DeleteWithConditionGiven_WithResultInReadSet_ShouldCallAppropriateMethods()
       throws CrudException {
     // Arrange
@@ -2039,7 +2039,7 @@ public class CrudHandlerTest {
             .table("tbl")
             .partitionKey(Key.ofText("c1", "foo"))
             .condition(deleteIfExists())
-            .build();
+            .build(); // 完成构建
     Snapshot.Key key = new Snapshot.Key(delete);
     when(snapshot.containsKeyInReadSet(key)).thenReturn(true);
     TransactionResult result = mock(TransactionResult.class);
@@ -2048,8 +2048,8 @@ public class CrudHandlerTest {
 
     CrudHandler spied = spy(handler);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     spied.delete(delete, context);
@@ -2061,7 +2061,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoDeleteSet(key, delete);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void delete_DeleteWithConditionGiven_WithoutResultInReadSet_ShouldCallAppropriateMethods()
       throws CrudException {
     // Arrange
@@ -2071,14 +2071,14 @@ public class CrudHandlerTest {
             .table("tbl")
             .partitionKey(Key.ofText("c1", "foo"))
             .condition(deleteIfExists())
-            .build();
+            .build(); // 完成构建
     Snapshot.Key key = new Snapshot.Key(delete);
     when(snapshot.containsKeyInReadSet(key)).thenReturn(false);
     when(snapshot.getResult(key)).thenReturn(Optional.empty());
 
     Get getForKey =
         toGetForStorageFrom(
-            Get.newBuilder()
+            Get.newBuilder() // 开始构建Get操作对象
                 .namespace(key.getNamespace())
                 .table(key.getTable())
                 .partitionKey(key.getPartitionKey())
@@ -2086,8 +2086,8 @@ public class CrudHandlerTest {
 
     CrudHandler spied = spy(handler);
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     doReturn(Optional.empty()).when(spied).getFromStorage(getForKey, TABLE_METADATA, ANY_ID_1);
 
@@ -2102,7 +2102,7 @@ public class CrudHandlerTest {
   }
 
   @SuppressWarnings("unchecked")
-  @Test
+  @Test // 标记此方法为测试方法
   public void readUnread_GetContainedInGetSet_ShouldCallAppropriateMethods()
       throws CrudException, ExecutionException {
     // Arrange
@@ -2111,15 +2111,15 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getForKey =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getForKey);
     when(snapshot.containsKeyInGetSet(getForKey)).thenReturn(true);
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getForKey, context, TABLE_METADATA);
@@ -2130,7 +2130,7 @@ public class CrudHandlerTest {
     verify(snapshot, never()).putIntoGetSet(any(Get.class), any(Optional.class));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetNotContainedInGetSet_EmptyResultReturnedByStorage_ShouldCallAppropriateMethods()
           throws CrudException, ExecutionException {
@@ -2140,27 +2140,27 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getForKey =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getForKey);
     when(snapshot.containsKeyInGetSet(getForKey)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(Optional.empty());
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    when(storage.get(getForStorage)).thenReturn(Optional.empty()); // 模拟存储返回空结果
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getForKey, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(snapshot).putIntoReadSet(key, Optional.empty());
     verify(snapshot).putIntoGetSet(getForKey, Optional.empty());
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetWithConjunctionsNotContainedInGetSet_EmptyResultReturnedByStorage_ShouldCallAppropriateMethods()
           throws CrudException, ExecutionException {
@@ -2170,33 +2170,33 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getForKey =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
+            .build(); // 完成构建
     Get getForStorage =
         Get.newBuilder(toGetForStorageFrom(getForKey))
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .build(); // 完成构建
     when(snapshot.containsKeyInGetSet(getForKey)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(Optional.empty());
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    when(storage.get(getForStorage)).thenReturn(Optional.empty()); // 模拟存储返回空结果
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getForKey, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(snapshot, never()).putIntoReadSet(key, Optional.empty());
     verify(snapshot).putIntoGetSet(getForKey, Optional.empty());
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetNotContainedInGetSet_CommittedRecordReturnedByStorage_ShouldCallAppropriateMethods()
           throws CrudException, ExecutionException {
@@ -2206,29 +2206,29 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getForKey =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getForKey);
     when(snapshot.containsKeyInGetSet(getForKey)).thenReturn(false);
     when(result.getInt(Attribute.STATE)).thenReturn(TransactionState.COMMITTED.get());
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getForKey, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(snapshot).putIntoReadSet(key, Optional.of(new TransactionResult(result)));
     verify(snapshot).putIntoGetSet(getForKey, Optional.of(new TransactionResult(result)));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetNotContainedInGetSet_UncommittedRecordReturnedByStorage_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover()
           throws ExecutionException, CrudException {
@@ -2238,48 +2238,48 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getForKey =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getForKey);
     when(snapshot.containsKeyInGetSet(getForKey)).thenReturn(false);
     when(result.getInt(Attribute.STATE)).thenReturn(TransactionState.PREPARED.get());
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             getForKey,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getForKey, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             getForKey,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER);
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER); // 使用返回最新结果并恢复的恢复类型
     verify(snapshot).putIntoReadSet(key, Optional.of(recoveredResult));
     verify(snapshot).putIntoGetSet(getForKey, Optional.of(recoveredResult));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetNotContainedInGetSet_UncommittedRecordReturnedByStorage_RecoveredRecordIsEmpty_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover()
           throws ExecutionException, CrudException {
@@ -2289,12 +2289,12 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getForKey =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
             .consistency(Consistency.LINEARIZABLE)
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getForKey);
     when(snapshot.containsKeyInGetSet(getForKey)).thenReturn(false);
     when(result.getInt(Attribute.STATE)).thenReturn(TransactionState.PREPARED.get());
@@ -2302,36 +2302,36 @@ public class CrudHandlerTest {
 
     Optional<TransactionResult> recoveredRecord = Optional.empty();
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             getForKey,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
         .thenReturn(new RecoveryExecutor.Result(key, recoveredRecord, recoveryFuture));
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getForKey, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             getForKey,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER);
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER); // 使用返回最新结果并恢复的恢复类型
     verify(snapshot).putIntoReadSet(key, recoveredRecord);
     verify(snapshot).putIntoGetSet(getForKey, recoveredRecord);
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetWithConjunctionGiven_GetNotContainedInGetSet_UncommittedRecordReturnedByStorage_RecoveredRecordMatchesConjunction_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover()
           throws ExecutionException, CrudException {
@@ -2341,24 +2341,24 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getWithConjunction =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
+            .build(); // 完成构建
     Get getForStorage =
         Get.newBuilder(getWithConjunction)
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
             .consistency(Consistency.LINEARIZABLE)
-            .build();
+            .build(); // 完成构建
     when(snapshot.containsKeyInGetSet(getWithConjunction)).thenReturn(false);
     when(result.getInt(Attribute.STATE)).thenReturn(TransactionState.PREPARED.get());
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_4));
     when(recoveredResult.getAsObject(ANY_NAME_4)).thenReturn(ANY_INT_1);
@@ -2366,36 +2366,36 @@ public class CrudHandlerTest {
         .thenReturn(ImmutableMap.of(ANY_NAME_4, IntColumn.of(ANY_NAME_4, ANY_INT_1)));
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             getWithConjunction,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getWithConjunction, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             getWithConjunction,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER);
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER); // 使用返回最新结果并恢复的恢复类型
     verify(snapshot).putIntoReadSet(key, Optional.of(recoveredResult));
     verify(snapshot).putIntoGetSet(getWithConjunction, Optional.of(recoveredResult));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_GetWithConjunctionGiven_GetNotContainedInGetSet_UncommittedRecordReturnedByStorage_RecoveredRecordDoesNotMatchConjunction_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover()
           throws ExecutionException, CrudException {
@@ -2405,23 +2405,23 @@ public class CrudHandlerTest {
     when(key.getTable()).thenReturn(ANY_TABLE_NAME);
     when(key.getPartitionKey()).thenReturn(Key.ofText(ANY_NAME_1, ANY_TEXT_1));
     Get getWithConjunction =
-        Get.newBuilder()
+        Get.newBuilder() // 开始构建Get操作对象
             .namespace(key.getNamespace())
             .table(key.getTable())
             .partitionKey(key.getPartitionKey())
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
+            .build(); // 完成构建
     Get getForStorage =
         Get.newBuilder(toGetForStorageFrom(getWithConjunction))
             .clearConditions()
-            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1))
+            .where(column(ANY_NAME_4).isEqualToInt(ANY_INT_1)) // 添加过滤条件
             .or(column(Attribute.BEFORE_PREFIX + ANY_NAME_4).isEqualToInt(ANY_INT_1))
-            .build();
+            .build(); // 完成构建
     when(snapshot.containsKeyInGetSet(getWithConjunction)).thenReturn(false);
     when(result.getInt(Attribute.STATE)).thenReturn(TransactionState.PREPARED.get());
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
 
     when(recoveredResult.getContainedColumnNames()).thenReturn(Collections.singleton(ANY_NAME_4));
     when(recoveredResult.getAsObject(ANY_NAME_4)).thenReturn(ANY_INT_2);
@@ -2429,62 +2429,62 @@ public class CrudHandlerTest {
         .thenReturn(ImmutableMap.of(ANY_NAME_4, IntColumn.of(ANY_NAME_4, ANY_INT_2)));
 
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             getWithConjunction,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getWithConjunction, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             getWithConjunction,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER); // 使用返回最新结果并恢复的恢复类型
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot).putIntoGetSet(getWithConjunction, Optional.empty());
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_NullKeyAndGetWithIndexNotContainedInGetSet_EmptyResultReturnedByStorage_ShouldCallAppropriateMethods()
           throws CrudException, ExecutionException {
     // Arrange
     Get getWithIndex =
-        Get.newBuilder()
-            .namespace(ANY_NAMESPACE_NAME)
-            .table(ANY_TABLE_NAME)
+        Get.newBuilder() // 开始构建Get操作对象
+            .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+            .table(ANY_TABLE_NAME) // 设置表名
             .indexKey(Key.ofText(ANY_NAME_3, ANY_TEXT_1))
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getWithIndex);
     when(snapshot.containsKeyInGetSet(getWithIndex)).thenReturn(false);
-    when(storage.get(getForStorage)).thenReturn(Optional.empty());
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    when(storage.get(getForStorage)).thenReturn(Optional.empty()); // 模拟存储返回空结果
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(null, getWithIndex, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(snapshot, never()).putIntoReadSet(any(), any());
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(snapshot, never()).putIntoReadSet(any(), any()); // 验证未将结果放入快照的读集合(只读模式)
     verify(snapshot).putIntoGetSet(getWithIndex, Optional.empty());
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_NullKeyAndGetWithIndexNotContainedInGetSet_CommittedRecordReturnedByStorage_ShouldCallAppropriateMethods()
           throws CrudException, ExecutionException {
@@ -2496,23 +2496,23 @@ public class CrudHandlerTest {
                 ANY_NAME_1, TextColumn.of(ANY_NAME_1, ANY_TEXT_1),
                 ANY_NAME_2, TextColumn.of(ANY_NAME_2, ANY_TEXT_2)));
     Get getWithIndex =
-        Get.newBuilder()
-            .namespace(ANY_NAMESPACE_NAME)
-            .table(ANY_TABLE_NAME)
+        Get.newBuilder() // 开始构建Get操作对象
+            .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+            .table(ANY_TABLE_NAME) // 设置表名
             .indexKey(Key.ofText(ANY_NAME_3, ANY_TEXT_1))
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getWithIndex);
     when(snapshot.containsKeyInGetSet(getWithIndex)).thenReturn(false);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(null, getWithIndex, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
     verify(snapshot)
         .putIntoReadSet(
             new Snapshot.Key(getWithIndex, result, TABLE_METADATA),
@@ -2520,7 +2520,7 @@ public class CrudHandlerTest {
     verify(snapshot).putIntoGetSet(getWithIndex, Optional.of(new TransactionResult(result)));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void
       readUnread_NullKeyAndGetWithIndexNotContainedInGetSet_UncommittedRecordReturnedByStorage_ShouldCallRecoveryExecutorWithReturnLatestResultAndRecover()
           throws ExecutionException, CrudException {
@@ -2532,49 +2532,49 @@ public class CrudHandlerTest {
                 ANY_NAME_1, TextColumn.of(ANY_NAME_1, ANY_TEXT_1),
                 ANY_NAME_2, TextColumn.of(ANY_NAME_2, ANY_TEXT_2)));
     Get getWithIndex =
-        Get.newBuilder()
-            .namespace(ANY_NAMESPACE_NAME)
-            .table(ANY_TABLE_NAME)
+        Get.newBuilder() // 开始构建Get操作对象
+            .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+            .table(ANY_TABLE_NAME) // 设置表名
             .indexKey(Key.ofText(ANY_NAME_3, ANY_TEXT_1))
-            .build();
+            .build(); // 完成构建
     Get getForStorage = toGetForStorageFrom(getWithIndex);
     when(snapshot.containsKeyInGetSet(getWithIndex)).thenReturn(false);
     when(storage.get(getForStorage)).thenReturn(Optional.of(result));
 
     Snapshot.Key key = new Snapshot.Key(getWithIndex, result, TABLE_METADATA);
 
-    TransactionResult recoveredResult = mock(TransactionResult.class);
+    TransactionResult recoveredResult = mock(TransactionResult.class); // 创建模拟的恢复后的事务结果对象
     @SuppressWarnings("unchecked")
-    Future<Void> recoveryFuture = mock(Future.class);
+    Future<Void> recoveryFuture = mock(Future.class); // 创建模拟的异步恢复Future对象
 
-    when(recoveryExecutor.execute(
+    when(recoveryExecutor.execute( // 模拟恢复执行器执行恢复操作
             key,
             getWithIndex,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER))
-        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture));
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER)) // 使用返回最新结果并恢复的恢复类型
+        .thenReturn(new RecoveryExecutor.Result(key, Optional.of(recoveredResult), recoveryFuture)); // 返回恢复执行器结果
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readUnread(key, getWithIndex, context, TABLE_METADATA);
 
     // Assert
-    verify(storage).get(getForStorage);
-    verify(recoveryExecutor)
+    verify(storage).get(getForStorage); // 验证调用了存储的get方法
+    verify(recoveryExecutor) // 验证调用了恢复执行器
         .execute(
             key,
             getWithIndex,
             new TransactionResult(result),
             ANY_ID_1,
-            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER);
+            RecoveryExecutor.RecoveryType.RETURN_LATEST_RESULT_AND_RECOVER); // 使用返回最新结果并恢复的恢复类型
     verify(snapshot).putIntoReadSet(key, Optional.of(recoveredResult));
     verify(snapshot).putIntoGetSet(getWithIndex, Optional.of(recoveredResult));
   }
 
-  @Test
+  @Test // 标记此方法为测试方法
   public void readIfImplicitPreReadEnabled_ShouldCallAppropriateMethods()
       throws CrudException, ExecutionException, ValidationConflictException {
     // Arrange
@@ -2628,33 +2628,33 @@ public class CrudHandlerTest {
 
     Get get1 =
         toGetForStorageFrom(
-            Get.newBuilder()
-                .namespace(ANY_NAMESPACE_NAME)
-                .table(ANY_TABLE_NAME)
+            Get.newBuilder() // 开始构建Get操作对象
+                .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+                .table(ANY_TABLE_NAME) // 设置表名
                 .partitionKey(partitionKey1)
                 .build());
 
     Get get2 =
         toGetForStorageFrom(
-            Get.newBuilder()
-                .namespace(ANY_NAMESPACE_NAME)
-                .table(ANY_TABLE_NAME)
+            Get.newBuilder() // 开始构建Get操作对象
+                .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+                .table(ANY_TABLE_NAME) // 设置表名
                 .partitionKey(partitionKey2)
                 .build());
 
     Get get3 =
         toGetForStorageFrom(
-            Get.newBuilder()
-                .namespace(ANY_NAMESPACE_NAME)
-                .table(ANY_TABLE_NAME)
+            Get.newBuilder() // 开始构建Get操作对象
+                .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+                .table(ANY_TABLE_NAME) // 设置表名
                 .partitionKey(partitionKey4)
                 .build());
 
     Get get4 =
         toGetForStorageFrom(
-            Get.newBuilder()
-                .namespace(ANY_NAMESPACE_NAME)
-                .table(ANY_TABLE_NAME)
+            Get.newBuilder() // 开始构建Get操作对象
+                .namespace(ANY_NAMESPACE_NAME) // 设置命名空间
+                .table(ANY_TABLE_NAME) // 设置表名
                 .partitionKey(partitionKey5)
                 .build());
 
@@ -2683,8 +2683,8 @@ public class CrudHandlerTest {
     when(storage.get(get3)).thenReturn(Optional.of(result3));
     when(storage.get(get4)).thenReturn(Optional.of(result4));
 
-    TransactionContext context =
-        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false);
+    TransactionContext context = // 创建事务上下文对象
+        new TransactionContext(ANY_ID_1, snapshot, Isolation.SNAPSHOT, false, false); // 使用快照隔离级别
 
     // Act
     handler.readIfImplicitPreReadEnabled(context);
@@ -2744,7 +2744,7 @@ public class CrudHandlerTest {
             results.add(result.get());
           }
         case SCANNER_ALL:
-          return scanner.all();
+          return scanner.all(); // 设置为全表扫描
         default:
           throw new AssertionError();
       }

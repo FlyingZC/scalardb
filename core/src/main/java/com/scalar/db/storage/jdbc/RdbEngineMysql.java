@@ -356,7 +356,7 @@ class RdbEngineMysql extends AbstractRdbEngine {
           logger.info(
               "Data type larger than that of underlying database is assigned: {} ({} to BLOB)",
               columnDescription,
-              typeName);
+            typeName);
         }
         return DataType.BLOB;
       case DATE:

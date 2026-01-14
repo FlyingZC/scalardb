@@ -10,6 +10,11 @@ import com.scalar.db.storage.jdbc.query.MergeQuery;
 import com.scalar.db.storage.jdbc.query.SelectQuery;
 import com.scalar.db.storage.jdbc.query.SelectWithTop;
 import com.scalar.db.storage.jdbc.query.UpsertQuery;
+import microsoft.sql.DateTimeOffset;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import javax.annotation.Nullable;
 import java.sql.Connection;
 import java.sql.Driver;
 import java.sql.JDBCType;
@@ -19,10 +24,6 @@ import java.time.LocalTime;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import javax.annotation.Nullable;
-import microsoft.sql.DateTimeOffset;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 class RdbEngineSqlServer extends AbstractRdbEngine {
   private static final Logger logger = LoggerFactory.getLogger(RdbEngineSqlServer.class);
@@ -399,7 +400,7 @@ class RdbEngineSqlServer extends AbstractRdbEngine {
       // Even if users do not want to use escape character in ScalarDB (i.e., specifying "" for
       // escape character rather than omitting it), we need to add an implicit escape character to
       // escape SQL server specific escape characters ("[" and "]") because it always works even
-      // without specifying the escape clause. We use "\" as the implicit escape character, so we
+      // without specifying the escape clause. We use "\\" as the implicit escape character, so we
       // also need to escape it to achieve the user's original intention (i.e., no escape).
       return pattern.replaceAll("[\\[\\]\\\\]", "\\\\$0");
     } else {

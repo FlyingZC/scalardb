@@ -1,68 +1,68 @@
 package com.scalar.db.transaction.consensuscommit;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.anyLong;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.doReturn;
-import static org.mockito.Mockito.doThrow;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.assertThat; // 导入AssertJ断言库的静态方法，用于编写更流畅的断言
+import static org.assertj.core.api.Assertions.assertThatThrownBy; // 导入AssertJ的异常断言方法，用于验证是否抛出特定异常
+import static org.mockito.ArgumentMatchers.any; // 导入Mockito的参数匹配器，用于匹配任意参数
+import static org.mockito.ArgumentMatchers.anyList; // 导入Mockito的参数匹配器，用于匹配任意List类型参数
+import static org.mockito.ArgumentMatchers.anyLong; // 导入Mockito的参数匹配器，用于匹配任意long类型参数
+import static org.mockito.ArgumentMatchers.anyString; // 导入Mockito的参数匹配器，用于匹配任意String类型参数
+import static org.mockito.ArgumentMatchers.eq; // 导入Mockito的参数匹配器，用于精确匹配参数值
+import static org.mockito.Mockito.doNothing; // 导入Mockito的doNothing方法，用于设置void方法调用时不做任何操作
+import static org.mockito.Mockito.doReturn; // 导入Mockito的doReturn方法，用于设置方法调用时的返回值
+import static org.mockito.Mockito.doThrow; // 导入Mockito的doThrow方法，用于设置方法调用时抛出异常
+import static org.mockito.Mockito.mock; // 导入Mockito的mock方法，用于创建模拟对象
+import static org.mockito.Mockito.never; // 导入Mockito的never验证模式，用于验证方法从未被调用
+import static org.mockito.Mockito.spy; // 导入Mockito的spy方法，用于创建部分模拟对象（可以调用真实方法）
+import static org.mockito.Mockito.times; // 导入Mockito的times验证模式，用于验证方法被调用的次数
+import static org.mockito.Mockito.verify; // 导入Mockito的verify方法，用于验证方法是否被调用
+import static org.mockito.Mockito.when; // 导入Mockito的when方法，用于设置模拟对象的行为
 
-import com.google.common.base.Joiner;
-import com.scalar.db.api.Consistency;
-import com.scalar.db.api.DistributedStorage;
-import com.scalar.db.api.Get;
-import com.scalar.db.api.Put;
-import com.scalar.db.api.PutIfNotExists;
-import com.scalar.db.api.Result;
-import com.scalar.db.api.TransactionState;
-import com.scalar.db.exception.storage.ExecutionException;
-import com.scalar.db.io.BigIntColumn;
-import com.scalar.db.io.IntColumn;
-import com.scalar.db.transaction.consensuscommit.Coordinator.State;
-import com.scalar.db.transaction.consensuscommit.CoordinatorGroupCommitter.CoordinatorGroupCommitKeyManipulator;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-import org.assertj.core.api.Assertions;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.EnumSource;
-import org.mockito.ArgumentCaptor;
-import org.mockito.Captor;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
+import com.google.common.base.Joiner; // 导入Google Guava的Joiner工具类，用于字符串拼接
+import com.scalar.db.api.Consistency; // 导入ScalarDB的一致性级别枚举
+import com.scalar.db.api.DistributedStorage; // 导入ScalarDB的分布式存储接口
+import com.scalar.db.api.Get; // 导入ScalarDB的Get操作类
+import com.scalar.db.api.Put; // 导入ScalarDB的Put操作类
+import com.scalar.db.api.PutIfNotExists; // 导入ScalarDB的条件Put操作类（仅当记录不存在时插入）
+import com.scalar.db.api.Result; // 导入ScalarDB的查询结果类
+import com.scalar.db.api.TransactionState; // 导入ScalarDB的事务状态枚举
+import com.scalar.db.exception.storage.ExecutionException; // 导入ScalarDB的存储执行异常类
+import com.scalar.db.io.BigIntColumn; // 导入ScalarDB的大整数列类型
+import com.scalar.db.io.IntColumn; // 导入ScalarDB的整数列类型
+import com.scalar.db.transaction.consensuscommit.Coordinator.State; // 导入Coordinator的内部State类，表示事务状态记录
+import com.scalar.db.transaction.consensuscommit.CoordinatorGroupCommitter.CoordinatorGroupCommitKeyManipulator; // 导入Group Commit的键操作工具类
+import java.util.Arrays; // 导入Java的Arrays工具类
+import java.util.Collections; // 导入Java的Collections工具类
+import java.util.List; // 导入Java的List接口
+import java.util.Optional; // 导入Java的Optional类，用于包装可能为null的值
+import java.util.UUID; // 导入Java的UUID类，用于生成唯一标识符
+import org.assertj.core.api.Assertions; // 导入AssertJ的核心断言类
+import org.junit.jupiter.api.BeforeEach; // 导入JUnit 5的BeforeEach注解，用于在每个测试方法前执行初始化
+import org.junit.jupiter.api.Test; // 导入JUnit 5的Test注解，用于标记测试方法
+import org.junit.jupiter.params.ParameterizedTest; // 导入JUnit 5的参数化测试注解
+import org.junit.jupiter.params.provider.EnumSource; // 导入JUnit 5的枚举源注解，用于提供枚举参数
+import org.mockito.ArgumentCaptor; // 导入Mockito的参数捕获器，用于捕获方法调用的参数
+import org.mockito.Captor; // 导入Mockito的Captor注解，用于自动创建参数捕获器
+import org.mockito.Mock; // 导入Mockito的Mock注解，用于自动创建模拟对象
+import org.mockito.MockitoAnnotations; // 导入Mockito的注解初始化类
 
-public class CoordinatorTest {
-  private static final String ANY_ID_1 = "anyid1";
-  private static final String EMPTY_CHILD_IDS = "";
-  private static final long ANY_TIME_1 = 1;
+public class CoordinatorTest { // Coordinator类的单元测试类，用于测试分布式事务协调器的核心功能
+  private static final String ANY_ID_1 = "anyid1"; // 定义测试用的任意事务ID常量
+  private static final String EMPTY_CHILD_IDS = ""; // 定义空的子事务ID字符串常量
+  private static final long ANY_TIME_1 = 1; // 定义测试用的任意时间戳常量
 
-  @Mock private DistributedStorage storage;
-  @Mock private ConsensusCommitConfig config;
-  private Coordinator coordinator;
-  @Captor private ArgumentCaptor<State> stateArgumentCaptor;
-  @Captor private ArgumentCaptor<Get> getArgumentCaptor;
+  @Mock private DistributedStorage storage; // 使用Mock注解创建分布式存储的模拟对象，用于测试
+  @Mock private ConsensusCommitConfig config; // 使用Mock注解创建共识提交配置的模拟对象，用于测试
+  private Coordinator coordinator; // 声明Coordinator实例变量，用于测试
+  @Captor private ArgumentCaptor<State> stateArgumentCaptor; // 使用Captor注解创建State参数捕获器，用于捕获方法调用时传入的状态对象
+  @Captor private ArgumentCaptor<Get> getArgumentCaptor; // 使用Captor注解创建Get参数捕获器，用于捕获方法调用时传入的Get操作对象
 
-  @BeforeEach
-  public void setUp() throws Exception {
+  @BeforeEach // JUnit 5注解，标记在每个测试方法执行前运行的初始化方法
+  public void setUp() throws Exception { // 测试初始化方法，在每个测试方法前执行
     MockitoAnnotations.openMocks(this).close();
     coordinator = new Coordinator(storage, config);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void getState_TransactionIdGiven_ShouldReturnState()
       throws ExecutionException, CoordinatorException {
     // Arrange
@@ -84,7 +84,7 @@ public class CoordinatorTest {
     assertThat(state.get().getCreatedAt()).isEqualTo(ANY_TIME_1);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void getState_TransactionIdGivenAndExceptionThrownInGet_ShouldThrowCoordinatorException()
       throws ExecutionException {
     // Arrange
@@ -96,7 +96,7 @@ public class CoordinatorTest {
     assertThatThrownBy(() -> coordinator.getState(id)).isInstanceOf(CoordinatorException.class);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void getStateByParentId_GroupCommitParentIdGiven_ShouldReturnStateUsingItParent()
       throws ExecutionException, CoordinatorException {
     // Arrange
@@ -128,7 +128,7 @@ public class CoordinatorTest {
     assertThat(state.get().getCreatedAt()).isEqualTo(ANY_TIME_1);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void getStateByFullId_GroupCommitFullIdGiven_ShouldReturnStateUsingItParent()
       throws ExecutionException, CoordinatorException {
     // Arrange
@@ -155,7 +155,7 @@ public class CoordinatorTest {
     assertThat(state.get().getCreatedAt()).isEqualTo(ANY_TIME_1);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void putState_StateGiven_ShouldPutWithCorrectValues()
       throws ExecutionException, CoordinatorException {
     // Arrange
@@ -171,7 +171,7 @@ public class CoordinatorTest {
     verify(coordinator).createPutWith(state);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void createPutWith_StateGiven_ShouldCreateWithCorrectValues() throws ExecutionException {
     // Arrange
     long current = System.currentTimeMillis();
@@ -194,7 +194,7 @@ public class CoordinatorTest {
     assertThat(put.forTable().get()).isEqualTo(Coordinator.TABLE);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void putState_StateGivenAndExceptionThrownInPut_ShouldThrowCoordinatorException()
       throws ExecutionException {
     // Arrange
@@ -211,7 +211,7 @@ public class CoordinatorTest {
     verify(coordinator).createPutWith(state);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void getState_WithCoordinatorNamespaceChanged_ShouldGetWithChangedNamespace()
       throws ExecutionException, CoordinatorException {
     // Arrange
@@ -241,7 +241,7 @@ public class CoordinatorTest {
     assertThat(state.get().getCreatedAt()).isEqualTo(ANY_TIME_1);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void putState_WithCoordinatorNamespaceChanged_ShouldPutWithChangedNamespace()
       throws ExecutionException, CoordinatorException {
     // Arrange
@@ -278,8 +278,8 @@ public class CoordinatorTest {
     }
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void getState_TransactionIdForGroupCommitGivenAndParentIdAndChildIdMatch_ShouldReturnState(
@@ -333,8 +333,8 @@ public class CoordinatorTest {
         getArgumentCaptor.getAllValues(), Arrays.asList(parentId, parentId));
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void getState_TransactionIdForSingleCommitGivenAndFullIdMatches_ShouldReturnState(
@@ -394,8 +394,8 @@ public class CoordinatorTest {
         getArgumentCaptor.getAllValues(), Arrays.asList(parentId, fullId));
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void getState_TransactionIdForGroupCommitGivenAndOnlyParentIdMatches_ShouldReturnEmpty(
@@ -443,8 +443,8 @@ public class CoordinatorTest {
         getArgumentCaptor.getAllValues(), Arrays.asList(parentId, targetFullId));
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void
@@ -506,8 +506,8 @@ public class CoordinatorTest {
         getArgumentCaptor.getAllValues(), Arrays.asList(parentId, targetFullId));
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void getState_TransactionIdGivenButNoIdMatches_ShouldReturnEmpty(
@@ -556,7 +556,7 @@ public class CoordinatorTest {
         getArgumentCaptor.getAllValues(), Arrays.asList(parentId, targetFullId));
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void
       getState_TransactionIdForGroupCommitGivenAndFullIdMatchesAndExceptionThrownInGet_ShouldThrowCoordinatorException()
           throws ExecutionException, CoordinatorException {
@@ -577,7 +577,7 @@ public class CoordinatorTest {
     verify(spiedCoordinator).getStateForGroupCommit(fullId);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   public void
       getState_TransactionIdForGroupCommitGivenAndParentIdMatchesAndExceptionThrownInGet_ShouldThrowCoordinatorException()
           throws ExecutionException, CoordinatorException {
@@ -602,8 +602,8 @@ public class CoordinatorTest {
     verify(spiedCoordinator).getStateForGroupCommit(fullId);
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void putStateForGroupCommit_ParentIdGiven_ShouldPutWithCorrectValues(
@@ -636,8 +636,8 @@ public class CoordinatorTest {
     assertThat(state.getCreatedAt()).isEqualTo(current);
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void putStateForGroupCommit_FullIdGiven_ShouldThrowAssertionError(
@@ -661,8 +661,8 @@ public class CoordinatorTest {
         .isInstanceOf(AssertionError.class);
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void
@@ -701,8 +701,8 @@ public class CoordinatorTest {
     assertThat(state.getCreatedAt()).isEqualTo(current);
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   public void
@@ -730,7 +730,7 @@ public class CoordinatorTest {
         .isInstanceOf(IllegalArgumentException.class);
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   void putStateForLazyRecoveryRollback_NormalIdGiven_ShouldCallPutState()
       throws CoordinatorException {
     // Arrange
@@ -743,7 +743,7 @@ public class CoordinatorTest {
     verify(spiedCoordinator).putState(new State(ANY_ID_1, TransactionState.ABORTED));
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   void
       putStateForLazyRecoveryRollback_FullIdGivenWhenTransactionIsInGroupCommitWhenGroupCommitIsNotCommitted_ShouldInsertTwoRecordsWithParentIdAndFullId()
           throws CoordinatorException {
@@ -764,7 +764,7 @@ public class CoordinatorTest {
     verify(spiedCoordinator).putState(new State(fullId, TransactionState.ABORTED));
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   void
       putStateForLazyRecoveryRollback_FullIdGivenWhenTransactionIsInGroupCommitWhenGroupCommitIsCommitted_ShouldThrowCoordinatorConflictException()
           throws CoordinatorException {
@@ -799,7 +799,7 @@ public class CoordinatorTest {
     verify(spiedCoordinator, never()).putState(new State(fullId, TransactionState.ABORTED));
   }
 
-  @Test
+  @Test // JUnit 5注解，标记这是一个测试方法
   void
       putStateForLazyRecoveryRollback_FullIdGivenWhenTransactionIsInGroupCommitWhenGroupCommitIsAbort_ShouldDoNothing()
           throws CoordinatorException {
@@ -833,8 +833,8 @@ public class CoordinatorTest {
     verify(spiedCoordinator, never()).putState(new State(fullId, TransactionState.ABORTED));
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   void
@@ -870,8 +870,8 @@ public class CoordinatorTest {
     verify(spiedCoordinator).putState(new State(fullId, TransactionState.ABORTED));
   }
 
-  @ParameterizedTest
-  @EnumSource(
+  @ParameterizedTest // JUnit 5注解，标记这是一个参数化测试方法
+  @EnumSource( // 枚举源注解，提供枚举参数
       value = TransactionState.class,
       names = {"COMMITTED", "ABORTED"})
   void

@@ -16,7 +16,7 @@ import java.util.Optional;
  * @param <E> the type of {@link TransactionException} that the implementation throws if the
  *     operation fails
  */
-public interface CrudOperable<E extends TransactionException> {
+public interface CrudOperable<E extends TransactionException> { // 定义事务性CRUD操作的接口，规定了所有事务性读写操作的基本契约，支持Get、Scan、Put、Insert、Update、Delete等操作，使用LINEARIZABLE一致性级别
 
   /**
    * Retrieves a result from the storage through a transaction with the specified {@link Get}
@@ -26,7 +26,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @return an {@code Optional} with the returned result
    * @throws E if the transaction CRUD operation fails
    */
-  Optional<Result> get(Get get) throws E;
+  Optional<Result> get(Get get) throws E; // 通过事务根据主键从存储中检索单个结果，返回Optional包装的结果对象，操作失败时抛出指定类型的事务异常
 
   /**
    * Retrieves results from the storage through a transaction with the specified {@link Scan} or
@@ -46,7 +46,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @return a list of {@link Result}
    * @throws E if the transaction CRUD operation fails
    */
-  List<Result> scan(Scan scan) throws E;
+  List<Result> scan(Scan scan) throws E; // 通过事务执行扫描操作，支持Scan（按分区键扫描）、ScanAll（全表扫描）、ScanWithIndex（按索引扫描）三种模式，返回结果列表
 
   /**
    * Retrieves results from the storage through a transaction with the specified {@link Scan} or
@@ -58,7 +58,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @return a {@code Scanner} to iterate over the results
    * @throws E if the transaction CRUD operation fails
    */
-  Scanner<E> getScanner(Scan scan) throws E;
+  Scanner<E> getScanner(Scan scan) throws E; // 通过事务执行扫描操作并返回Scanner对象，支持流式迭代结果，适用于大数据量场景
 
   /**
    * Inserts an entry into or updates an entry in the underlying storage through a transaction with
@@ -71,7 +71,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @deprecated As of release 3.13.0. Will be removed in release 5.0.0.
    */
   @Deprecated
-  void put(Put put) throws E;
+  void put(Put put) throws E; // 通过事务插入或更新单个记录，如果指定了条件且条件不满足或记录不存在则抛出UnsatisfiedConditionException，已废弃请使用mutate方法
 
   /**
    * Inserts multiple entries into or updates multiple entries in the underlying storage through a
@@ -85,7 +85,7 @@ public interface CrudOperable<E extends TransactionException> {
    *     instead.
    */
   @Deprecated
-  void put(List<Put> puts) throws E;
+  void put(List<Put> puts) throws E; // 通过事务批量插入或更新多个记录，如果指定了条件且条件不满足或记录不存在则抛出UnsatisfiedConditionException，已废弃请使用mutate方法
 
   /**
    * Inserts an entry into the underlying storage through a transaction with the specified {@link
@@ -99,7 +99,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @param insert a {@code Insert} command
    * @throws E if the transaction CRUD operation fails
    */
-  void insert(Insert insert) throws E;
+  void insert(Insert insert) throws E; // 通过事务插入单个记录，如果记录已存在则抛出冲突异常，冲突异常可能在当前方法抛出，也可能在commit或prepare阶段抛出
 
   /**
    * Inserts an entry into or updates an entry in the underlying storage through a transaction with
@@ -109,7 +109,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @param upsert a {@code Upsert} command
    * @throws E if the transaction CRUD operation fails
    */
-  void upsert(Upsert upsert) throws E;
+  void upsert(Upsert upsert) throws E; // 通过事务执行插入或更新操作，记录存在则更新，不存在则插入
 
   /**
    * Updates an entry in the underlying storage through a transaction with the specified {@link
@@ -120,7 +120,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @param update an {@code Update} command
    * @throws E if the transaction CRUD operation fails
    */
-  void update(Update update) throws E;
+  void update(Update update) throws E; // 通过事务更新单个已存在的记录，记录不存在时不做任何操作，如果指定了条件且条件不满足或记录不存在则抛出UnsatisfiedConditionException
 
   /**
    * Deletes an entry from the underlying storage through a transaction with the specified {@link
@@ -131,7 +131,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @param delete a {@code Delete} command
    * @throws E if the transaction CRUD operation fails
    */
-  void delete(Delete delete) throws E;
+  void delete(Delete delete) throws E; // 通过事务删除单个记录，如果指定了条件且条件不满足或记录不存在则抛出UnsatisfiedConditionException
 
   /**
    * Deletes entries from the underlying storage through a transaction with the specified list of
@@ -145,7 +145,7 @@ public interface CrudOperable<E extends TransactionException> {
    *     instead.
    */
   @Deprecated
-  void delete(List<Delete> deletes) throws E;
+  void delete(List<Delete> deletes) throws E; // 通过事务批量删除多个记录，如果指定了条件且条件不满足或记录不存在则抛出UnsatisfiedConditionException，已废弃请使用mutate方法
 
   /**
    * Mutates entries of the underlying storage through a transaction with the specified list of
@@ -154,7 +154,7 @@ public interface CrudOperable<E extends TransactionException> {
    * @param mutations a list of {@code Mutation} commands
    * @throws E if the transaction CRUD operation fails
    */
-  void mutate(List<? extends Mutation> mutations) throws E;
+  void mutate(List<? extends Mutation> mutations) throws E; // 通过事务执行批量变更操作，支持Put、Insert、Upsert、Update、Delete等多种Mutation类型的混合操作
 
   /**
    * Executes multiple operations in a batch through a transaction with the specified list of {@link
@@ -165,10 +165,11 @@ public interface CrudOperable<E extends TransactionException> {
    * @return a list of {@code BatchResult} that contains results of the operations
    * @throws E if any of the transaction CRUD operations fails
    */
-  List<BatchResult> batch(List<? extends Operation> operations) throws E;
+  List<BatchResult> batch(List<? extends Operation> operations) throws E; // 通过事务执行批量操作，支持读操作和写操作的混合执行，返回与操作顺序对应的批量结果列表
 
   /** A scanner abstraction for iterating results. */
-  interface Scanner<E extends TransactionException> extends AutoCloseable, Iterable<Result> {
+  interface Scanner<E extends TransactionException> extends AutoCloseable, Iterable<Result> { // 定义扫描器接口，用于流式迭代扫描结果，支持自动关闭和迭代器模式
+
     /**
      * Returns the next result.
      *
@@ -176,7 +177,7 @@ public interface CrudOperable<E extends TransactionException> {
      *     results
      * @throws E if the operation fails
      */
-    Optional<Result> one() throws E;
+    Optional<Result> one() throws E; // 返回下一个结果，如果没有更多结果则返回空Optional，操作失败时抛出异常
 
     /**
      * Returns all remaining results.
@@ -184,7 +185,7 @@ public interface CrudOperable<E extends TransactionException> {
      * @return a {@code List} containing all remaining results
      * @throws E if the operation fails
      */
-    List<Result> all() throws E;
+    List<Result> all() throws E; // 返回所有剩余的结果列表，操作失败时抛出异常
 
     /**
      * Closes the scanner.
@@ -192,40 +193,41 @@ public interface CrudOperable<E extends TransactionException> {
      * @throws E if closing the scanner fails
      */
     @Override
-    void close() throws E;
+    void close() throws E; // 关闭扫描器并释放相关资源，操作失败时抛出异常
   }
 
   /** A batch operation result returned by {@link CrudOperable#batch(List)}. */
-  interface BatchResult {
+  interface BatchResult { // 定义批量操作结果接口，用于封装batch操作中每个操作的结果
+
     /**
      * Returns the type of the operation.
      *
      * @return the operation type
      */
-    Type getType();
+    Type getType(); // 返回操作的类型，包括GET、SCAN、PUT、INSERT、UPSERT、UPDATE、DELETE
 
     /**
      * Returns a result of a get operation.
      *
      * @return an {@code Optional} with the returned result
      */
-    Optional<Result> getGetResult();
+    Optional<Result> getGetResult(); // 返回GET操作的结果，使用Optional包装
 
     /**
      * Returns a list of results of a scan operation.
      *
      * @return a list of {@link Result}
      */
-    List<Result> getScanResult();
+    List<Result> getScanResult(); // 返回SCAN操作的结果列表
 
-    enum Type {
-      GET,
-      SCAN,
-      PUT,
-      INSERT,
-      UPSERT,
-      UPDATE,
-      DELETE
+    enum Type { // 定义操作类型的枚举，标识批量操作中每个操作的具体类型
+      GET, // 表示GET操作类型
+      SCAN, // 表示SCAN操作类型
+      PUT, // 表示PUT操作类型
+      INSERT, // 表示INSERT操作类型
+      UPSERT, // 表示UPSERT操作类型
+      UPDATE, // 表示UPDATE操作类型
+      DELETE // 表示DELETE操作类型
     }
   }
 }
