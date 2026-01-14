@@ -1,3 +1,4 @@
+./gradlew build -x test -x check
 <p align="center">
   <img src='docs/images/scalardb.png'>
 </p>
